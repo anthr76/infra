@@ -220,7 +220,7 @@ Configuration: `.github/renovate.json5`
 
 ### Key Applications
 - **Home Automation:** Home Assistant, ESPHome, Zigbee2MQTT, Z-Wave JS UI
-- **Media:** Plex ecosystem, qBittorrent, cross-seed
+- **Media:** Plex ecosystem, qBittorrent, qui (cross-seed + torrent automations)
 - **Monitoring:** Prometheus, Grafana, Alert Manager
 - **Networking:** Unifi Controller
 - **Databases:** PostgreSQL, Redis, CouchDB
@@ -432,9 +432,9 @@ spec:
 - bazarr.qgr1.rabbito.tech
 - autobrr.qgr1.rabbito.tech
 - qb.qgr1.rabbito.tech
-- cross-seed.qgr1.rabbito.tech
+- qui.qgr1.rabbito.tech
 - tautulli.qgr1.rabbito.tech
-- nzbget.qgr1.rabbito.tech
+- sabnzbd.qgr1.rabbito.tech
 
 **External Services (kutara.io)** - Publicly accessible services:
 - plex.kutara.io - Plex media server
@@ -578,7 +578,7 @@ Common health endpoints:
 Standard resource limits by application type:
 
 - **Lightweight apps** (10m CPU, 1Gi RAM): Prowlarr, Bazarr, Tautulli, Autobrr
-- **Media processing** (100m CPU, 4-8Gi RAM): Radarr, Sonarr, Nzbget
+- **Media processing** (100m CPU, 4-8Gi RAM): Radarr, Sonarr, SABnzbd
 - **Heavy apps** (100m CPU, 16Gi RAM): Plex
 - **Torrent clients** (10m CPU, 512Mi RAM): qbittorrent
 

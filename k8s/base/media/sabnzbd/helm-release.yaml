@@ -1,9 +1,9 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 ---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: nzbget
+  name: sabnzbd
   namespace: media
   labels:
     component.kutara.io/part-of: standard-helm-release
@@ -19,24 +19,30 @@ spec:
         namespace: flux-system
   values:
     controllers:
-      nzbget:
+      sabnzbd:
         type: statefulset
+        annotations:
+          reloader.stakater.com/auto: "true"
         containers:
           app:
             image:
-              repository: ghcr.io/home-operations/nzbget
-              tag: 26.3.0@sha256:825b2f7a508f017c0cef3426a57ff5ef17819eedbd2e390456b473b657e1c26d
+              repository: ghcr.io/home-operations/sabnzbd
+              tag: 5.1.3@sha256:07790a7829201d9ea302e8b862078beac4b1a07003fe8359e3f069b6bcd84a95
             env:
               TZ: America/New_York
-              NZBGET__SERVER__MAINDIR: /config
+              SABNZBD__PORT: &port 8080
+              SABNZBD__HOST_WHITELIST_ENTRIES: sabnzbd,sabnzbd.media,sabnzbd.media.svc.cluster.local,sabnzbd.qgr1.rabbito.tech
+            envFrom:
+              - secretRef:
+                  name: sabnzbd
             probes:
               liveness: &probes
                 enabled: true
                 custom: true
                 spec:
                   httpGet:
-                    path: /jsonrpc/status
-                    port: &port 6789
+                    path: /api?mode=version
+                    port: *port
                   initialDelaySeconds: 0
                   periodSeconds: 10
                   timeoutSeconds: 1
@@ -46,7 +52,7 @@ spec:
                 enabled: true
                 spec:
                   httpGet:
-                    path: /jsonrpc/status
+                    path: /api?mode=version
                     port: *port
                   failureThreshold: 30
                   periodSeconds: 10
@@ -69,12 +75,14 @@ spec:
             runAsGroup: 1000
             fsGroup: 1000
             fsGroupChangePolicy: OnRootMismatch
+            supplementalGroups:
+              - 10000
             seccompProfile:
               type: RuntimeDefault
 
     service:
       app:
-        controller: nzbget
+        controller: sabnzbd
         ports:
           http:
             port: *port
@@ -85,11 +93,11 @@ spec:
           - name: cilium-internal
             namespace: kube-system
         hostnames:
-          - nzbget.qgr1.rabbito.tech
+          - sabnzbd.qgr1.rabbito.tech
 
     persistence:
       config:
-        existingClaim: nzbget-config-v1
+        existingClaim: sabnzbd-config-v1
         globalMounts:
           - path: /config
       media:

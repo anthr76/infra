@@ -2,10 +2,10 @@
 apiVersion: volsync.backube/v1alpha1
 kind: ReplicationSource
 metadata:
-  name: nzbget-kopia
+  name: sabnzbd-kopia
   namespace: media
 spec:
-  sourcePVC: nzbget-config-v1
+  sourcePVC: sabnzbd-config-v1
   trigger:
     schedule: "0 * * * *"
   kopia:

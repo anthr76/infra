@@ -110,7 +110,7 @@ While this infrastructure is primarily self-hosted, it relies on some cloud serv
 ### Applications
 
 - **Home Automation:** Home Assistant, ESPHome, Zigbee2MQTT, Z-Wave JS UI
-- **Media:** Plex, qBittorrent, cross-seed
+- **Media:** Plex, qBittorrent, qui (cross-seed + torrent automations)
 - **Networking:** Unifi Controller
 - **Databases:** PostgreSQL (CloudNative-PG), Redis, CouchDB
 

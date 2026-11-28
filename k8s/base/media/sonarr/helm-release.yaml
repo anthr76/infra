@@ -115,3 +115,10 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /tmp
+      scripts:
+        type: configMap
+        name: sonarr-scripts
+        defaultMode: 0775
+        globalMounts:
+          - path: /scripts
+            readOnly: true

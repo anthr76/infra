@@ -42,6 +42,9 @@ spec:
               AUTOBRR__HOST: 0.0.0.0
               AUTOBRR__PORT: &port 7474
               AUTOBRR__LOG_LEVEL: INFO
+              AUTOBRR__METRICS_ENABLED: "true"
+              AUTOBRR__METRICS_HOST: 0.0.0.0
+              AUTOBRR__METRICS_PORT: &metricsPort 9094
             envFrom:
               - secretRef:
                   name: autobrr
@@ -104,7 +107,11 @@ spec:
           http:
             port: *port
           metrics:
-            port: 9094
+            port: *metricsPort
+    serviceMonitor:
+      app:
+        endpoints:
+          - port: metrics
 
     route:
       app:
