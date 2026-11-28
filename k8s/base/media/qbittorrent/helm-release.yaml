@@ -80,12 +80,20 @@ spec:
     service:
       app:
         controller: qbittorrent
-        type: LoadBalancer
-        annotations:
-          lbipam.cilium.io/ips: 10.45.0.10
+        forceRename: "{{ .Release.Name }}"
+        primary: true
         ports:
           http:
             port: *port
+      # Peer traffic only, on its own LB IP. externalTrafficPolicy: Local keeps the
+      # real peer source IP (needed by brrpolice bans). fw1-qgr1 forwards WAN 50469 here.
+      bittorrent:
+        controller: qbittorrent
+        type: LoadBalancer
+        annotations:
+          lbipam.cilium.io/ips: 10.45.0.10
+        externalTrafficPolicy: Local
+        ports:
           bittorrent-tcp:
             port: 50469
             protocol: TCP
