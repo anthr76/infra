@@ -1,0 +1,19 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cleanrr
+  namespace: media
+spec:
+  groups:
+    - name: cleanrr.rules
+      rules:
+        - alert: CleanrrStalled
+          expr: |-
+            time() - max by (server) (cleanrr_last_success_unixtime) > 1800
+          for: 5m
+          annotations:
+            summary: >-
+              cleanrr has not polled {{ $labels.server }} successfully in {{ $value | humanizeDuration }}
+          labels:
+            severity: warning

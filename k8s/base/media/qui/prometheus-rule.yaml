@@ -1,0 +1,36 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: qui
+  namespace: media
+spec:
+  groups:
+    - name: qui.rules
+      rules:
+        - alert: QbittorrentDisconnected
+          expr: |-
+            qbittorrent_instance_connection_status == 0
+          for: 10m
+          annotations:
+            summary: >-
+              qui has lost its connection to {{ $labels.instance_name }}
+          labels:
+            severity: critical
+        - alert: QbittorrentTorrentsErrored
+          expr: |-
+            qbittorrent_torrents_error > 0
+          for: 1h
+          annotations:
+            summary: >-
+              {{ $value }} torrent(s) in {{ $labels.instance_name }} are in an error state
+          labels:
+            severity: warning
+        - alert: QuiDatabaseWedged
+          expr: |-
+            increase(qui_db_wedged_transaction_total[30m]) > 0
+          annotations:
+            summary: >-
+              qui detected a wedged database transaction
+          labels:
+            severity: warning

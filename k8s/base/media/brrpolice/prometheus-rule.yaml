@@ -1,0 +1,19 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: brrpolice
+  namespace: media
+spec:
+  groups:
+    - name: brrpolice.rules
+      rules:
+        - alert: BrrpoliceStalled
+          expr: |-
+            time() - brrpolice_last_successful_poll_timestamp > 900
+          for: 5m
+          annotations:
+            summary: >-
+              brrpolice has not completed a qBittorrent poll in {{ $value | humanizeDuration }}
+          labels:
+            severity: warning
