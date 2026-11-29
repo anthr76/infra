@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - helm-release.yaml
   - config-pvc.yaml
+  - external-secret.yaml
 namespace: media
 configMapGenerator:
   - name: recyclarr

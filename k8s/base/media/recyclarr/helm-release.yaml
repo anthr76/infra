@@ -27,34 +27,60 @@ spec:
   uninstall:
     keepHistory: false
   values:
+    # Recyclarr v9 is a long-running server with its own scheduler (server.schedule.cron in
+    # settings.yml, default: daily at midnight) instead of a cronjob running `recyclarr sync`.
+    # Ad-hoc sync: kubectl exec -n media deploy/recyclarr -- recyclarr sync
     controllers:
       recyclarr:
-        type: cronjob
+        strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
-        cronjob:
-          schedule: 0 0 * * *
-          successfulJobsHistory: 1
-          failedJobsHistory: 1
-          backoffLimit: 0
-          ttlSecondsAfterFinished: 86400
         containers:
           app:
             image:
               repository: ghcr.io/recyclarr/recyclarr
               tag: 9.0.0@sha256:4973d11b18b5ef09fb226f4161eecb16434ff7e6b43c56d50fceb52fb22c66c7
-            args:
-              - sync
             env:
               # https://github.com/Radarr/Radarr/issues/7030#issuecomment-1039689518
               # https://github.com/dotnet/runtime/issues/9336
               COMPlus_EnableDiagnostics: "0"
               TZ: America/New_York
+              RECYCLARR_API_KEY_FILE: /run/secrets/recyclarr/api-key
             envFrom:
               - secretRef:
                   name: sonarr
               - secretRef:
                   name: radarr
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: &management 7983
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: *management
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: *management
+                  # The server opens no port until the first TRaSH Guides download finishes.
+                  periodSeconds: 10
+                  failureThreshold: 60
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -63,7 +89,8 @@ spec:
                   - ALL
             resources:
               requests:
-                cpu: 10m
+                cpu: 50m
+                memory: 256Mi
               limits:
                 memory: 512Mi
         pod:
@@ -78,10 +105,21 @@ spec:
 
     service:
       app:
-        enabled: false
         controller: recyclarr
+        ports:
+          http:
+            port: 7982
+          management:
+            port: *management
+
+    serviceMonitor:
+      app:
+        endpoints:
+          - port: management
+            path: /metrics
 
     persistence:
+      # v8 volume, reused as-is: state stays in /config/state, guides/cache/logs in /config.
       config:
         existingClaim: recyclarr-config
       config-file:
@@ -90,6 +128,14 @@ spec:
         globalMounts:
           - path: /config/recyclarr.yml
             subPath: recyclarr.yml
+            readOnly: true
+      # Mounted without subPath so key rotation is picked up without a restart.
+      api-key:
+        type: secret
+        name: recyclarr-api-key
+        globalMounts:
+          - path: /run/secrets/recyclarr
+            readOnly: true
       tmp:
         type: emptyDir
         globalMounts:
