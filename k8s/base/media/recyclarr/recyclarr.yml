@@ -28,16 +28,112 @@ sonarr:
         name: WEB-1080p
       - trash_id: 20e0fc959f1f1704bed501f23bdae76f # [Anime] Remux-1080p
         name: Remux-1080p - Anime
-      # Manual profile - no TRaSH guide equivalent, defined explicitly.
-      - name: WEB-480p
+      # Manual profile for older shows: take the best release that exists at any
+      # quality (SD/DVD included) and keep upgrading up to a 2160p Remux.
+      - name: Best Available
+        reset_unmatched_scores:
+          enabled: true
         upgrade:
           allowed: true
-          until_quality: WEBDL-480p
+          until_quality: Bluray-2160p Remux
+          until_score: 10000
+        min_format_score: 0
         qualities:
-          - name: WEBDL-480p
-          - name: WEBRip-480p
+          - name: Bluray-2160p Remux
+          - name: Bluray-2160p
+          - name: WEB 2160p
+            qualities: [WEBDL-2160p, WEBRip-2160p]
+          - name: Bluray-1080p Remux
+          - name: Bluray-1080p
+          - name: WEB 1080p
+            qualities: [WEBDL-1080p, WEBRip-1080p]
+          - name: HDTV-1080p
+          - name: Bluray-720p
+          - name: WEB 720p
+            qualities: [WEBDL-720p, WEBRip-720p]
+          - name: HDTV-720p
+          - name: Bluray-576p
+          - name: Bluray-480p
+          - name: WEB 480p
+            qualities: [WEBDL-480p, WEBRip-480p]
+          - name: DVD
+          - name: SDTV
+      # Manual profile: untouched sources only (WEB-DL/WEBRip at any resolution
+      # or Remux), never Bluray/HDTV re-encodes. Upgrades up to a 2160p Remux.
+      - name: WEB + Remux
+        reset_unmatched_scores:
+          enabled: true
+        upgrade:
+          allowed: true
+          until_quality: Bluray-2160p Remux
+          until_score: 10000
+        min_format_score: 0
+        qualities:
+          - name: Bluray-2160p Remux
+          - name: WEB 2160p
+            qualities: [WEBDL-2160p, WEBRip-2160p]
+          - name: Bluray-1080p Remux
+          - name: WEB 1080p
+            qualities: [WEBDL-1080p, WEBRip-1080p]
+          - name: WEB 720p
+            qualities: [WEBDL-720p, WEBRip-720p]
+          - name: WEB 480p
+            qualities: [WEBDL-480p, WEBRip-480p]
 
     custom_formats:
+      # Guide scoring for the manual "Best Available" and "WEB + Remux" profiles.
+      # Guide-backed profiles get these from TRaSH automatically; manual profiles
+      # don't, so the same formats are assigned here with guide default scores.
+      # BW (black & white) is deliberately left out: older shows can be B&W.
+      - trash_ids:
+          # Release tiers
+          - 9965a052eb87b0d10313b1cea89eb451 # Remux Tier 01
+          - 8a1d0c3d7497e741736761a1da866a2e # Remux Tier 02
+          - e6258996055b9fbab7e9cb2f75819294 # WEB Tier 01
+          - 58790d4e2fdcd9733aa7ae68ba2bb503 # WEB Tier 02
+          - d84935abd3f8556dcd51d4f27e22d0a6 # WEB Tier 03
+          - d0c516558625b04b363fa6c5c2c7cfd4 # WEB Scene
+          # Repacks
+          - ec8fa7296b64e8cd390a1600981f3923 # Repack/Proper
+          - eb3d5cc0a2be0db205fb823640db6a3c # Repack2
+          - 44e7c4de10ae50265753082e5dc76047 # Repack3
+          # HDR
+          - 505d871304820ba7106b693be6fe4a9e # HDR
+          # Streaming services (General)
+          - d660701077794679fd59e8bdf4ce3a29 # AMZN
+          - d9e511921c8cedc7282e291b0209cdc5 # ATV
+          - f67c9ca88f463a48346062e8ad07713f # ATVP
+          - 77a7b25585c18af08f60b1547bb9b4fb # CC
+          - 36b72f59f4ea20aad9316f475f2d9fbb # DCU
+          - 89358767a60cc28783cdc3d0be9388a4 # DSNP
+          - 7a235133c87f7da4c8cccceca7e3c7a6 # HBO
+          - a880d6abc21e7c16884f3ae393f84179 # HMAX
+          - f6cce30f1733d5c8194222a7507909bb # HULU
+          - 0ac24a2a68a9700bcb7eeca8e5cd644c # iT
+          - 81d1fbf600e2540cee87f3a23f9d3c1c # MAX
+          - d34870697c9db575f17700212167be23 # NF
+          - 1656adc6d7bb2c8cca6acfb6592db421 # PCOK
+          - c67a75ae4a1715f2bb4d492755ba4195 # PMTP
+          - 6eb71887a8db6e783dd398446eb0e65d # PLAY
+          - da393fd4e2c0cce7c9dc2669c43e0593 # ROKU
+          - ae58039e1319178e6be73caab5c42166 # SHO
+          - 1efe8da11bfd74fbbcd4d8117ddb9213 # STAN
+          - 9623c5c9cac8e939c1b9aedd32f640bf # SYFY
+          # Unwanted (the rest of the group is assigned in the blocks below)
+          - 15a05bc7c1a36e2b57fd628f8977e2fc # AV1
+          - 85c61753df5da1fb2aab6f2a47426b09 # BR-DISK
+          - 6f808933a71bd9666531610cb8c059cc # BR-DISK (BTN)
+          - fbcb31d8dabd2a319072b84fc0b7249c # Extras
+          - 9c11cd3f07101cdba90a2d81cf0e56b4 # LQ
+          - e2315f990da2e2cbfc9fa5b7a6fcfe48 # LQ (Release Title)
+        assign_scores_to:
+          - name: Best Available
+          - name: WEB + Remux
+      - trash_ids:
+          - d6819cba26b1a6508138d25fb5e32293 # HD Bluray Tier 01
+          - c2216b7b8aa545dc1ce8388c618f8d57 # HD Bluray Tier 02
+        assign_scores_to:
+          - name: Best Available
       # Unwanted release groups (guide defaults only cover Bad Dual Groups for
       # these profiles; the rest are added explicitly here)
       - trash_ids:
@@ -50,7 +146,8 @@ sonarr:
           - name: WEB-2160p
           - name: Remux + WEB 2160p
           - name: WEB-1080p
-          - name: WEB-480p
+          - name: Best Available
+          - name: WEB + Remux
       # HDR Boosts
       - trash_ids:
           - 0c4b99df9206d2cfac3c05ab897dd62a # HDR10+ Boost
@@ -59,12 +156,20 @@ sonarr:
             score: 1000
           - name: Remux + WEB 2160p
             score: 1000
+          - name: Best Available
+            score: 1000
+          - name: WEB + Remux
+            score: 1000
       - trash_ids:
           - 7c3a61a9c6cb04f52f1544be6d44a026 # DV Boost
         assign_scores_to:
           - name: WEB-2160p
             score: 100
           - name: Remux + WEB 2160p
+            score: 100
+          - name: Best Available
+            score: 100
+          - name: WEB + Remux
             score: 100
       # Dolby Atmos Audio
       - trash_ids:
@@ -76,6 +181,10 @@ sonarr:
             score: 5000
           - name: WEB-1080p
             score: 5000
+          - name: Best Available
+            score: 5000
+          - name: WEB + Remux
+            score: 5000
       - trash_ids:
           - 4232a509ce60c4e208d13825b7c06264 # DD+ ATMOS
         assign_scores_to:
@@ -84,6 +193,10 @@ sonarr:
           - name: Remux + WEB 2160p
             score: 3000
           - name: WEB-1080p
+            score: 3000
+          - name: Best Available
+            score: 3000
+          - name: WEB + Remux
             score: 3000
       # Upscale prevention (native resolution only)
       - trash_ids:
@@ -95,7 +208,9 @@ sonarr:
             score: -10000
           - name: WEB-1080p
             score: -10000
-          - name: WEB-480p
+          - name: Best Available
+            score: -10000
+          - name: WEB + Remux
             score: -10000
           - name: Remux-1080p - Anime
             score: -10000
