@@ -157,20 +157,34 @@ kubeconfig-refresh civo_cluster="kutara" civo_region="nyc1" tcp_ns="tenant-clust
     kubectl --kubeconfig "$kc" --context civo-mgmt-0 get nodes >/dev/null && echo "civo-mgmt-0 OK"
     kubectl --kubeconfig "$kc" --context kubernetes-admin@qgr1 get nodes >/dev/null && echo "qgr1 OK"
 
-# Phase 1 builds every host in parallel (flake refresh + eval + fetch; no sudo needed).
-# Phase 2 activates one host at a time (nh asks for sudo; reuses the build, no --refresh).
+# Usage: just nodes-switch [HOST...] [reboot=true] [action=switch|boot|build] [flake=REF]
+#   just nodes-switch                          all workers
+#   just nodes-switch reboot=true              all workers + staggered reboot where the kernel changed
+#   just nodes-switch fw1-qgr1                 just the router
+#   just nodes-switch worker-2 action=build    build only, nothing activated
 # Runs on every host in parallel; Ctrl+C stops all of them (remote nh gets SIGHUP via the pty).
 # sudo needs no password: snowflake enables pam sshAgentAuth and ~/.ssh/config forwards the agent.
 # Switching all workers at once is safe: a switch restarts kubelet without draining (scuttle stop gate).
-# action: switch | boot | build (build = dry run, nothing activated).
-# reboot=true also schedules a staggered reboot (10, 30, 50... min) on hosts whose kernel changed;
-# reboots drain one node at a time via the scuttle drain lock. Hosts: worker-N and fw1-qgr1.
-# Switch qgr1 NixOS hosts to the latest snowflake (e.g. `just nodes-switch` or `just nodes-switch fw1-qgr1`)
-nodes-switch hosts="worker-1 worker-2 worker-3 worker-4 worker-5" reboot="false" action="switch" flake="github:anthr76/snowflake":
+# reboot=true schedules reboots at +10, +30, +50... min on hosts whose kernel changed;
+# they drain one node at a time via the scuttle drain lock. Hosts: worker-N and fw1-qgr1.
+# Switch qgr1 NixOS hosts to the latest snowflake (see usage above)
+nodes-switch *args:
     #!/usr/bin/env bash
     set -euo pipefail
     target() { case "$1" in fw1-qgr1) echo "fw1.qgr1.rabbito.tech" ;; *) echo "$1.qgr1.rabbito.tech" ;; esac; }
-    hosts=({{ hosts }})
+    reboot=false; action=switch; flake=github:anthr76/snowflake; hosts=()
+    for a in {{ args }}; do
+      case "$a" in
+        reboot=*) reboot="${a#*=}" ;;
+        action=*) action="${a#*=}" ;;
+        flake=*) flake="${a#*=}" ;;
+        worker-[0-9]*|fw1-qgr1) hosts+=("$a") ;;
+        *) echo "unknown argument: $a (hosts: worker-N, fw1-qgr1; options: reboot= action= flake=)" >&2; exit 2 ;;
+      esac
+    done
+    case "$reboot" in true|false) ;; *) echo "reboot must be true or false" >&2; exit 2 ;; esac
+    case "$action" in switch|boot|build) ;; *) echo "action must be switch, boot or build" >&2; exit 2 ;; esac
+    [ ${#hosts[@]} -gt 0 ] || hosts=(worker-1 worker-2 worker-3 worker-4 worker-5)
     logs=$(mktemp -d)
     pids=()
     cleanup() {
@@ -185,12 +199,12 @@ nodes-switch hosts="worker-1 worker-2 worker-3 worker-4 worker-5" reboot="false"
       rm -rf "$logs"; exit 130
     }
     trap cleanup INT TERM
-    echo "==> nh os {{ action }} on ${#hosts[@]} host(s) in parallel: ${hosts[*]}"
+    echo "==> nh os ${action} on ${#hosts[@]} host(s) in parallel: ${hosts[*]}"
     i=0
     for h in "${hosts[@]}"; do
       # Remote login shell is fish. --no-nom + raw nix logs: plain lines that prefix cleanly.
-      cmd="nh os {{ action }} {{ flake }} -H $h --refresh --no-nom -- --log-format raw"
-      if [ "{{ reboot }}" = "true" ] && [ "{{ action }}" = "switch" ]; then
+      cmd="nh os ${action} ${flake} -H $h --refresh --no-nom -- --log-format raw"
+      if [ "${reboot}" = "true" ] && [ "${action}" = "switch" ]; then
         delay=$((10 + i * 20))
         cmd="$cmd; and if test -e /var/run/reboot-required; sudo shutdown -r +$delay; echo 'reboot scheduled in $delay min'; else; echo 'no reboot needed'; end"
       fi
@@ -207,7 +221,7 @@ nodes-switch hosts="worker-1 worker-2 worker-3 worker-4 worker-5" reboot="false"
     done
     wait
     trap - INT TERM
-    echo "==> Summary (nh os {{ action }})"
+    echo "==> Summary (nh os ${action})"
     rc=0
     for h in "${hosts[@]}"; do
       if [ -e "$logs/$h.ok" ]; then echo "  $h: ok"; else echo "  $h: FAILED"; rc=1; fi
