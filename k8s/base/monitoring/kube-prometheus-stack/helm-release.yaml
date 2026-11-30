@@ -83,7 +83,13 @@ spec:
           {{- if gt (len .Alerts) 1 }} ×{{ len .Alerts }}{{ end }}{{ if eq .Status "resolved" }} — resolved{{ end }}
           {{- range .Alerts }}
 
-          {{ with .Annotations.summary }}{{ . | html }}{{ else }}{{ with .Annotations.description }}{{ . | html }}{{ else }}{{ .Labels.alertname | html }}{{ end }}{{ end }}
+          {{ if and (eq .Labels.alertname "KubeNodeEviction") .Labels.eviction_signal -}}
+          {{ if eq .Labels.eviction_signal "emptydirfs.limit" }}A pod exceeded its emptyDir volume size limit and was evicted.
+          {{- else if eq .Labels.eviction_signal "memory.available" }}Available node memory fell below the eviction threshold.
+          {{- else }}A pod was evicted. Kubelet signal: <code>{{ .Labels.eviction_signal | html }}</code>.
+          {{- end }}
+          For the pod and exact reason: <code>kubectl get events -A --field-selector reason=Evicted</code>
+          {{- else }}{{ with .Annotations.summary }}{{ . | html }}{{ else }}{{ with .Annotations.description }}{{ . | html }}{{ else }}{{ .Labels.alertname | html }}{{ end }}{{ end }}{{ end }}
           {{- if or .Labels.device .Labels.namespace .Labels.node .Labels.instance }}
           📍 <code>{{ if .Labels.device }}{{ .Labels.device | html }}{{ with .Labels.name }} · {{ . | html }}{{ end }}{{ else if .Labels.namespace }}{{ .Labels.namespace | html }}{{ with or .Labels.job_name .Labels.cronjob .Labels.deployment .Labels.statefulset .Labels.daemonset .Labels.persistentvolumeclaim .Labels.horizontalpodautoscaler .Labels.pod }}/{{ . | html }}{{ end }}{{ else if .Labels.node }}{{ .Labels.node | html }}{{ else }}{{ .Labels.instance | html }}{{ end }}</code>
           {{- end }}
