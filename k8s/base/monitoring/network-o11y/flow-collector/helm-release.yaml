@@ -188,8 +188,14 @@ spec:
                   s=$(stat -c %s /flows/flows.json 2>/dev/null || echo 0)
                   if [ "$s" -gt 104857600 ]; then
                     mv -f /flows/flows.json /flows/flows.json.1
-                    pkill -HUP -x goflow2 || true
-                    echo "rotated flows.json at $s bytes"
+                    # No -x: busybox matches -x against argv[0] ("./goflow2"),
+                    # which silently never matched; goflow2 then kept writing
+                    # to flows.json.1 until the emptyDir limit evicted the pod.
+                    if pkill -HUP goflow2; then
+                      echo "rotated flows.json at $s bytes"
+                    else
+                      echo "rotated flows.json at $s bytes, but could not signal goflow2" >&2
+                    fi
                   fi
                 done
             securityContext:
