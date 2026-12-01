@@ -79,8 +79,46 @@ spec:
           {{- end }}
 
           {{ define "telegram.message" -}}
-          {{ template "telegram.icon" . }} <b>{{ .CommonLabels.alertname | html }}</b>
-          {{- if gt (len .Alerts) 1 }} ×{{ len .Alerts }}{{ end }}{{ if eq .Status "resolved" }} — resolved{{ end }}
+          {{ if gt (len .Alerts) 1 }}{{ template "telegram.group" . }}{{ else }}{{ template "telegram.single" . }}{{ end }}
+          {{- end }}
+
+          {{/* Several alerts: counts, then shared summary/namespace/runbook once, then one row per alert (firing first). */}}
+          {{ define "telegram.group" -}}
+          {{ template "telegram.icon" . }} <b>{{ .CommonLabels.alertname | html }}</b> · {{ if .Alerts.Firing }}{{ len .Alerts.Firing }} firing{{ end }}{{ if and .Alerts.Firing .Alerts.Resolved }}, {{ end }}{{ if .Alerts.Resolved }}{{ len .Alerts.Resolved }} resolved{{ end }}
+          {{- $common := or .CommonAnnotations.summary .CommonAnnotations.description }}
+          {{- with $common }}
+          {{ . | html }}
+          {{- end }}
+          {{- with .CommonLabels.namespace }}
+          📍 <code>{{ . | html }}</code>
+          {{- end }}
+          {{- "\n" }}
+          {{- range $state := stringSlice "firing" "resolved" }}
+          {{- $list := $.Alerts.Firing }}
+          {{- if eq $state "resolved" }}{{ $list = $.Alerts.Resolved }}{{ end }}
+          {{- range $list }}
+          {{- $own := or .Annotations.summary .Annotations.description }}
+          {{ if eq $state "resolved" }}✅ <b>Resolved</b>{{ else }}🔥 <b>Firing</b>{{ end }}
+          {{- if .Labels.device }} · <code>{{ .Labels.device | html }}{{ with .Labels.name }} · {{ . | html }}{{ end }}</code>
+          {{- else }}
+          {{- $ns := "" }}{{ if ne .Labels.namespace $.CommonLabels.namespace }}{{ $ns = .Labels.namespace }}{{ end }}
+          {{- $wl := or .Labels.job_name .Labels.cronjob .Labels.deployment .Labels.statefulset .Labels.daemonset .Labels.persistentvolumeclaim .Labels.horizontalpodautoscaler }}
+          {{- if or $ns $wl }} · <code>{{ $ns | html }}{{ if and $ns $wl }}/{{ end }}{{ $wl | html }}</code>{{ end }}
+          {{- end }}
+          {{- with .Labels.pod }} · <code>{{ . | html }}</code>{{ end }}
+          {{- with .Labels.node }} · <code>{{ . | html }}</code>{{ end }}
+          {{- if not (or .Labels.device .Labels.namespace .Labels.node .Labels.pod) }}{{ with .Labels.instance }} · <code>{{ . | html }}</code>{{ end }}{{ end }} · 🕒 {{ .StartsAt | tz "America/New_York" | date "Jan 2, 3:04 PM" }}{{ if eq $state "resolved" }} → {{ .EndsAt | tz "America/New_York" | date "3:04 PM" }}{{ end }}
+          {{- if and $own (ne $own $common) }} — {{ $own | html }}{{ end }}
+          {{- with .Annotations.runbook_url }}{{ if ne . $.CommonAnnotations.runbook_url }} · <a href="{{ . | html }}">runbook</a>{{ end }}{{ end }}
+          {{- end }}
+          {{- end }}
+          {{- with .CommonAnnotations.runbook_url }}
+          📖 <a href="{{ . | html }}">runbook</a>
+          {{- end }}
+          {{- end }}
+
+          {{ define "telegram.single" -}}
+          {{ template "telegram.icon" . }} <b>{{ .CommonLabels.alertname | html }}</b>{{ if eq .Status "resolved" }} — resolved{{ end }}
           {{- range .Alerts }}
 
           {{ with .Annotations.summary }}{{ . | html }}{{ else }}{{ with .Annotations.description }}{{ . | html }}{{ else }}{{ .Labels.alertname | html }}{{ end }}{{ end }}
@@ -93,6 +131,11 @@ spec:
           🕒 {{ .StartsAt | tz "America/New_York" | date "Jan 2, 3:04 PM" }}{{ if eq .Status "resolved" }} → {{ .EndsAt | tz "America/New_York" | date "3:04 PM" }}{{ end }}
           {{- with .Annotations.runbook_url }}
           📖 <a href="{{ . | html }}">runbook</a>
+          {{- end }}
+          {{- if eq .Status "firing" }}
+          {{- with .Annotations.action }}
+          💡 {{ . | html }}
+          {{- end }}
           {{- end }}
           {{- end }}
           {{- end }}
@@ -271,6 +314,8 @@ spec:
             {{- else -}}
             {{ $labels.node }} reported a pod eviction (kubelet signal: {{ $labels.eviction_signal }}).
             {{- end }}
+          action: >-
+            Find the evicted pod: kubectl get events -A --field-selector reason=Evicted
           description: >-
             Kubelet signal: {{ $labels.eviction_signal }}. For the pod and exact reason, check Kubernetes events:
             kubectl get events -A --field-selector reason=Evicted.
