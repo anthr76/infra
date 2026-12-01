@@ -229,6 +229,72 @@ nodes-switch *args:
     rm -rf "$logs"
     exit $rc
 
+# Usage: just nodes-poweroff [worker-N...]     (default: all workers)
+# Planned power-off for UPS maintenance: runs the same Ceph-safe sequence a power
+# outage does (snowflake ups/client.nix: ups-shutdown@normal on every node at once,
+# no drain, pods stopped and Ceph unmounted before the OSDs go away), then waits
+# until every host stops answering ping. fw1 is never touched. Power the nodes back
+# on via their BMCs; ups-bmc-watch only does that after an on-battery event.
+# Power off qgr1 workers with the UPS-outage shutdown sequence (asks first)
+[confirm("Power off the qgr1 workers (cluster goes down)? [y/N]")]
+nodes-poweroff *hosts:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    hosts=({{ hosts }})
+    [ ${#hosts[@]} -gt 0 ] || hosts=(worker-1 worker-2 worker-3 worker-4 worker-5)
+    for h in "${hosts[@]}"; do
+      case "$h" in worker-[0-9]*) ;; *) echo "only worker-N hosts can be powered off: $h" >&2; exit 2 ;; esac
+    done
+    # All nodes must start together: each stops its pods and unmounts Ceph while
+    # the OSDs/mons on the other nodes are still up.
+    echo "==> Starting ups-shutdown@normal on: ${hosts[*]}"
+    for h in "${hosts[@]}"; do
+      ssh -q -A -o BatchMode=yes -o ConnectTimeout=10 "$h.qgr1.rabbito.tech" \
+        'sudo systemctl start --no-block ups-shutdown@normal.service' \
+        && echo "  $h: started" || echo "  $h: FAILED to start (check it manually)" &
+    done
+    wait
+    # The sequence powers off ~90s in, with a forced poweroff by ~3 min.
+    if [ "$(uname)" = Darwin ]; then pingw=(-t 2); else pingw=(-W 2); fi
+    echo "==> Waiting for hosts to go down (up to 6 min)"
+    deadline=$(( $(date +%s) + 360 ))
+    while :; do
+      up=()
+      for h in "${hosts[@]}"; do
+        ping -c 1 "${pingw[@]}" "$h.qgr1.rabbito.tech" >/dev/null 2>&1 && up+=("$h")
+      done
+      [ ${#up[@]} -eq 0 ] && { echo "==> All down: ${hosts[*]}"; exit 0; }
+      [ "$(date +%s)" -ge "$deadline" ] && { echo "==> Still up after 6 min: ${up[*]} (power off via BMC)" >&2; exit 1; }
+      sleep 10
+    done
+
+# Usage: just nodes-poweron [worker-N...]      (default: all workers)
+# Runs on fw1, which holds the BMC credentials (sops) and reaches the BMC VLAN.
+# Power on qgr1 workers via their BMCs (IPMI over LAN, from fw1)
+nodes-poweron *hosts:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    hosts="{{ hosts }}"
+    ssh -q -A -o BatchMode=yes fw1.qgr1.rabbito.tech "bash -s -- $hosts" <<'EOF'
+    set -euo pipefail
+    # Same mapping as snowflake nixos/personalities/server/ups/server.nix.
+    declare -A bmc=([worker-1]="10.20.99.23 admin" [worker-2]="10.20.99.22 admin"
+      [worker-3]="10.20.99.21 admin" [worker-4]="10.20.99.24 admin" [worker-5]="10.20.99.41 Administrator")
+    [ $# -gt 0 ] || set -- worker-1 worker-2 worker-3 worker-4 worker-5
+    ipmi=$(command -v ipmitool || ls -d /nix/store/*-ipmitool-*/bin/ipmitool | head -1)
+    for h in "$@"; do
+      [ -n "${bmc[$h]:-}" ] || { echo "  $h: unknown host" >&2; continue; }
+      read -r ip user <<< "${bmc[$h]}"
+      pwfile=/run/secrets/bmc-asrock-password; [ "$user" = Administrator ] && pwfile=/run/secrets/bmc-ilo-password
+      pw=$(sudo cat "$pwfile")
+      if sudo "$ipmi" -I lanplus -C 3 -H "$ip" -U "$user" -P "$pw" -N 3 -R 2 chassis power status | grep -qi 'is on'; then
+        echo "  $h: already on"
+      else
+        sudo "$ipmi" -I lanplus -C 3 -H "$ip" -U "$user" -P "$pw" -N 3 -R 2 chassis power on >/dev/null && echo "  $h: powering on"
+      fi
+    done
+    EOF
+
 # Purge gallery.kutara.io's edge-cached page + photo list after uploading (cached 1d by Cloudflare Cache Rules)
 gallery-purge zone="kutara.io":
     #!/usr/bin/env bash
