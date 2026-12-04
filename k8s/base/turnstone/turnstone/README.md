@@ -14,21 +14,27 @@ kubectl -n turnstone port-forward svc/turnstone-console 8090:8090
 
 Open http://localhost:8090 and create the first administrator. Configure a model under **Models** before trying chat. To reach the server UI directly, forward `svc/turnstone-server 8080:8080`. No model credentials or subscription are wired in by default.
 
-## Read-only cluster diagnostics
+## Cluster-admin kubectl (same RBAC as Hermes)
 
-The server's shell tool has `kubectl` (v1.37.3, SHA256-verified by an initContainer at pod start, amd64 nodes only) running as SA `turnstone-diagnostics`. Only the server pod gets the token (projected, 1h); console and migration jobs have none.
+The server's shell tool has `kubectl` (v1.37.3, SHA256-verified by an initContainer at pod start, amd64 nodes only) running as SA `turnstone-server-admin`, bound to the built-in `cluster-admin` ClusterRole through ClusterRoleBinding `turnstone-server-admin`. This is the same grant Hermes has. There is no custom ClusterRole.
 
-Access is cluster-wide **get/list/watch** on pods, events (core and `events.k8s.io`), deployments, replicasets, statefulsets, daemonsets, jobs, cronjobs, Flux Kustomizations and HelmReleases, plus **get** on `pods/log`. Nothing else: no Secrets, ConfigMaps, exec, port-forward, or writes. Logs and full workload specs (env values, args, annotations) can contain sensitive text, and anything the shell prints is visible to the model and stored in conversations. Prefer `-o custom-columns`/`--field-selector` and bounded `--tail`.
+Token isolation is unchanged: the SA has `automountServiceAccountToken: false`, and the token is projected (1h) only into the server container. The console, migration Job, install-kubectl initContainer and every other pod have no token and no binding. There is still no ingress or public route; reach the UI only via `kubectl port-forward`.
 
-Smoke test, from the server shell:
+**Security impact:** anyone who can chat with or use the server's shell tool, and anything that can steer the model (prompt injection via logs, web content or tool output), has unrestricted control of the whole cluster. That includes reading all Secrets (including SOPS/age and Bitwarden material), exec into any pod, modifying RBAC, and deleting workloads or storage. Everything the shell prints is visible to the model and stored in conversations. Compromise of the Turnstone server pod or its signing key is equivalent to cluster compromise. Restrict who holds Turnstone accounts accordingly.
+
+**GitOps norm:** Git is the source of truth. Make changes via PR and Flux reconciliation, not `kubectl apply/edit/patch/delete` from the shell. Read, diagnose, then propose a manifest change. Direct mutation is a break-glass exception: record it, and mirror it in Git afterwards, since Flux will revert drift on managed resources (and suspended resources stay out of sync until resumed).
+
+Smoke test, from the server shell (non-mutating):
 
 ```sh
 kubectl version --client
-kubectl get pods -n turnstone
-kubectl logs -n turnstone deploy/turnstone-console --tail=20
-kubectl auth can-i get secrets -n turnstone   # expect: no
-kubectl auth can-i delete pods -n turnstone   # expect: no
+kubectl auth whoami                                        # expect: system:serviceaccount:turnstone:turnstone-server-admin
+kubectl auth can-i '*' '*' --all-namespaces                # expect: yes
+kubectl auth can-i get secrets -n turnstone                # expect: yes
+kubectl auth can-i create clusterrolebindings              # expect: yes
 ```
+
+Run the same `can-i` checks with `--as=system:serviceaccount:turnstone:default` to confirm other SAs in the namespace have no such access (expect: no).
 
 If the pod is stuck in `Init`, check `kubectl -n turnstone logs deploy/turnstone-server -c install-kubectl` (download failure or checksum mismatch). Bumping kubectl requires updating both the URL and the digest in the HelmRelease post-renderer.
 

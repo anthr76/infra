@@ -98,9 +98,10 @@ spec:
                   capabilities:
                     drop:
                       - ALL
-          # Read-only diagnostics for the server's shell tool only (console and
-          # migration are untouched). Strategic merge keeps the hardening above.
-          # The pod uses its own SA with automount off; the token is projected
+          # Cluster-admin kubectl for the server's shell tool only (console and
+          # migration are untouched), same RBAC as Hermes. Strategic merge keeps
+          # the hardening above. The pod uses the dedicated turnstone-server-admin
+          # SA (cluster-admin) with automount off; the token is projected
           # explicitly (1h) into the server container alone. The kubectl binary
           # is fetched by an initContainer reusing the pinned Turnstone image
           # (python stdlib; no token, secrets or config mounts) and verified by
@@ -116,7 +117,7 @@ spec:
               spec:
                 template:
                   spec:
-                    serviceAccountName: turnstone-diagnostics
+                    serviceAccountName: turnstone-server-admin
                     automountServiceAccountToken: false
                     nodeSelector:
                       kubernetes.io/arch: amd64
@@ -175,14 +176,14 @@ spec:
                             mountPath: /usr/local/bin/kubectl
                             subPath: kubectl
                             readOnly: true
-                          - name: diagnostics-api-access
+                          - name: server-admin-api-access
                             mountPath: /var/run/secrets/kubernetes.io/serviceaccount
                             readOnly: true
                     volumes:
                       - name: kubectl-bin
                         emptyDir:
                           sizeLimit: 128Mi
-                      - name: diagnostics-api-access
+                      - name: server-admin-api-access
                         projected:
                           defaultMode: 292
                           sources:

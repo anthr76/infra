@@ -5,5 +5,5 @@ resources:
   - source.yaml
   - network-policy.yaml
   - external-secret.yaml
-  - diagnostics-rbac.yaml
+  - server-admin-rbac.yaml
   - helm-release.yaml
