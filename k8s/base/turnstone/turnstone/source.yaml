@@ -1,0 +1,16 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: turnstone
+  namespace: turnstone
+spec:
+  interval: 1h
+  timeout: 3m
+  url: https://github.com/turnstonelabs/turnstone
+  ref:
+    # The chart's appVersion (the image tag) is derived from this ref's
+    # Chart.yaml, so the chart and image always move together.
+    tag: v1.9.4
+  sparseCheckout:
+    - deploy/helm/turnstone

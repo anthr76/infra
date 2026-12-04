@@ -1,0 +1,8 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - source.yaml
+  - network-policy.yaml
+  - external-secret.yaml
+  - helm-release.yaml
