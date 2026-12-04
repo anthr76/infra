@@ -98,6 +98,107 @@ spec:
                   capabilities:
                     drop:
                       - ALL
+          # Read-only diagnostics for the server's shell tool only (console and
+          # migration are untouched). Strategic merge keeps the hardening above.
+          # The pod uses its own SA with automount off; the token is projected
+          # explicitly (1h) into the server container alone. The kubectl binary
+          # is fetched by an initContainer reusing the pinned Turnstone image
+          # (python stdlib; no token, secrets or config mounts) and verified by
+          # SHA256 before it is made executable.
+          - target:
+              kind: Deployment
+              name: turnstone-server
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: turnstone-server
+              spec:
+                template:
+                  spec:
+                    serviceAccountName: turnstone-diagnostics
+                    automountServiceAccountToken: false
+                    nodeSelector:
+                      kubernetes.io/arch: amd64
+                    initContainers:
+                      - name: install-kubectl
+                        image: ghcr.io/turnstonelabs/turnstone@sha256:82512cbef60bbab7bdd96dd00b5369dabb19c08cdeba07082157c081c812402f
+                        command:
+                          - python3
+                          - -I
+                          - -c
+                          - |
+                            import hashlib, os, sys, urllib.request
+                            url = "https://dl.k8s.io/release/v1.37.3/bin/linux/amd64/kubectl"
+                            want = "9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c"
+                            tmp = "/kubectl-out/kubectl.part"
+                            dst = "/kubectl-out/kubectl"
+                            h = hashlib.sha256()
+                            with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:
+                                if not r.geturl().startswith("https://"):
+                                    sys.exit("refusing non-https redirect")
+                                while True:
+                                    b = r.read(1 << 20)
+                                    if not b:
+                                        break
+                                    h.update(b)
+                                    f.write(b)
+                            if h.hexdigest() != want:
+                                os.remove(tmp)
+                                sys.exit("kubectl sha256 mismatch: " + h.hexdigest())
+                            os.chmod(tmp, 0o555)
+                            os.rename(tmp, dst)
+                        env:
+                          - name: PYTHONDONTWRITEBYTECODE
+                            value: "1"
+                        resources:
+                          requests:
+                            cpu: 10m
+                            memory: 32Mi
+                            ephemeral-storage: 128Mi
+                          limits:
+                            memory: 128Mi
+                            ephemeral-storage: 128Mi
+                        securityContext:
+                          allowPrivilegeEscalation: false
+                          readOnlyRootFilesystem: true
+                          capabilities:
+                            drop:
+                              - ALL
+                        volumeMounts:
+                          - name: kubectl-bin
+                            mountPath: /kubectl-out
+                    containers:
+                      - name: server
+                        volumeMounts:
+                          - name: kubectl-bin
+                            mountPath: /usr/local/bin/kubectl
+                            subPath: kubectl
+                            readOnly: true
+                          - name: diagnostics-api-access
+                            mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+                            readOnly: true
+                    volumes:
+                      - name: kubectl-bin
+                        emptyDir:
+                          sizeLimit: 128Mi
+                      - name: diagnostics-api-access
+                        projected:
+                          defaultMode: 292
+                          sources:
+                            - serviceAccountToken:
+                                path: token
+                                expirationSeconds: 3600
+                            - configMap:
+                                name: kube-root-ca.crt
+                                items:
+                                  - key: ca.crt
+                                    path: ca.crt
+                            - downwardAPI:
+                                items:
+                                  - path: namespace
+                                    fieldRef:
+                                      fieldPath: metadata.namespace
           - target:
               kind: Job
             patch: |
