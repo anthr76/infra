@@ -49,6 +49,9 @@ spec:
         sslmode: require
     auth:
       existingSecret: turnstone-auth
+    # OPENAI_API_KEY (the OpenRouter key) from Bitwarden; see external-secret.yaml.
+    llm:
+      existingSecret: turnstone-llm
     server:
       replicas: 1
       resources:
@@ -67,8 +70,8 @@ spec:
         limits:
           cpu: null
           memory: 512Mi
-    # ClusterIP only; reach via kubectl port-forward. Ingress and server
-    # sidecars are off by chart default and intentionally not enabled.
+    # Exposed through the standalone HTTPRoute (http-route.yaml), not the
+    # chart's Ingress. Server sidecars stay off.
     ingress:
       enabled: false
   # The chart exposes no securityContext values. Harden every workload (server,
