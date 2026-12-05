@@ -18,3 +18,7 @@ spec:
           bytes_sent: "%BYTES_SENT%"
           duration_ms: "%DURATION%"
           response_flags: "%RESPONSE_FLAGS%"
+          connection_id: "%CONNECTION_ID%"
+          protocol: "%PROTOCOL%"
+          response_code_details: "%RESPONSE_CODE_DETAILS%"
+          upstream_first_byte_ms: "%RESPONSE_DURATION%"
