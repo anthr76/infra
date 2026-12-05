@@ -1,6 +1,7 @@
 ---
 # Temporary: every HTTP request on both QGR1 gateways is logged. Filter on
-# upstream_cluster when reading the logs. No raw URL, headers or client IPs.
+# upstream_cluster when reading the logs. Includes the downstream client IP
+# (no port); no raw URL or headers.
 apiVersion: cilium.io/v2alpha1
 kind: CiliumGatewayClassConfig
 metadata:
@@ -22,3 +23,4 @@ spec:
           protocol: "%PROTOCOL%"
           response_code_details: "%RESPONSE_CODE_DETAILS%"
           upstream_first_byte_ms: "%RESPONSE_DURATION%"
+          client_ip: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
