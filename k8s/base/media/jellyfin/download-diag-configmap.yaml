@@ -1,0 +1,48 @@
+---
+# TEMPORARY diagnostic proxy for Jellyfin item downloads. See download-diag-httproute.yaml.
+# Remove all download-diag-*.yaml files in this directory to revert.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: jellyfin-download-diag-haproxy
+  namespace: media
+  labels:
+    app.kubernetes.io/name: jellyfin-download-diag
+    app.kubernetes.io/component: config
+data:
+  haproxy.cfg: |
+    # Pass-through HTTP proxy. Logs ONLY requests whose path matches
+    # ^/items/<id>/download/?$ (case-insensitive), with a fixed label and
+    # four non-identifying fields. No URL, query string, header, address or
+    # credential is ever referenced in a log-format.
+    global
+        log stdout format raw local0 info
+        maxconn 2000
+        nbthread 2
+
+    defaults
+        mode http
+        log global
+        # Never retry: a failed upstream attempt must show up as a failure.
+        retries 0
+        timeout connect 5s
+        # Inactivity timeouts only; there is no total-request timeout.
+        timeout client 1h
+        timeout server 1h
+        timeout tunnel 1h
+        timeout http-request 30s
+        timeout http-keep-alive 5m
+
+    frontend fe_in
+        bind :8080
+        acl is_item_download path_reg -i ^/items/[^/]+/download/?$
+        # Everything that is not an item download is forwarded but not logged.
+        http-request set-log-level silent unless is_item_download
+        log-format "op=item_download status=%ST bytes=%B time_ms=%Tt term=%ts"
+        # Pre-parse failures have no usable path; give them a distinct fixed
+        # label instead of the default format (which contains client IPs).
+        error-log-format "op=unclassified_error status=%ST bytes=%B time_ms=%Tt term=%ts"
+        default_backend be_jellyfin
+
+    backend be_jellyfin
+        server jellyfin jellyfin.media.svc.cluster.local:8096 init-addr libc,none
