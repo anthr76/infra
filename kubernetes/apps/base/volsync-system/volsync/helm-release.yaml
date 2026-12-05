@@ -14,6 +14,10 @@ spec:
       url: oci://ghcr.io/home-operations/charts-mirror/volsync-perfectra1n
       ref:
         tag: 0.18.5
+  upgrade:
+    # The mirror renamed the chart. Without InPlaceUpdate, helm-controller uninstalls
+    # and reinstalls the release when the chart name changes.
+    chartNameChangeStrategy: InPlaceUpdate
   values:
     fullnameOverride: volsync # Required for volsync-perfectra1n fork
     nameOverride: volsync
