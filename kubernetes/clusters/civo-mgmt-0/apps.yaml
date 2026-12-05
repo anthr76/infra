@@ -1,0 +1,86 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cluster-apps
+  namespace: flux-system
+spec:
+  # Deleting cluster-apps leaves the app Kustomizations and their resources in place.
+  deletionPolicy: Orphan
+  interval: 10m0s
+  retryInterval: 2m0s
+  timeout: 5m
+  path: ./kubernetes/apps/civo-mgmt-0
+  prune: true
+  wait: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    # Children live in their app namespace and cannot read these ConfigMaps,
+    # so the patch below copies every key into their postBuild.substitute.
+    # QUOTE keeps values such as "1" strings there (Flux docs: substitution
+    # of numbers and booleans). Add new ConfigMap keys to the patch too.
+    substitute:
+      QUOTE: '"'
+    substituteFrom:
+      - kind: ConfigMap
+        name: global-cluster-config
+      - kind: ConfigMap
+        name: cluster-config
+  patches:
+    - patch: |-
+        apiVersion: kustomize.toolkit.fluxcd.io/v1
+        kind: Kustomization
+        metadata:
+          name: not-used
+        spec:
+          retryInterval: 1m
+          timeout: 5m
+          patches:
+            - patch: |-
+                apiVersion: helm.toolkit.fluxcd.io/v1
+                kind: HelmRelease
+                metadata:
+                  name: not-used
+                  namespace: not-used
+                spec:
+                  interval: 30m
+                  install:
+                    createNamespace: true
+                    remediation:
+                      retries: 50
+                  upgrade:
+                    cleanupOnFail: true
+                    remediation:
+                      retries: 50
+                  uninstall:
+                    keepHistory: false
+              target:
+                kind: HelmRelease
+                group: helm.toolkit.fluxcd.io
+                version: v2
+                labelSelector: "component.kutara.io/part-of=standard-helm-release"
+            # Every HelmRelease: keep 2 Helm release Secrets instead of 5. Each
+            # holds the full rendered manifest and the kube-apiserver caches them.
+            - patch: |-
+                apiVersion: helm.toolkit.fluxcd.io/v1
+                kind: HelmRelease
+                metadata:
+                  name: not-used
+                  namespace: not-used
+                spec:
+                  maxHistory: 2
+              target:
+                kind: HelmRelease
+                group: helm.toolkit.fluxcd.io
+                version: v2
+          postBuild:
+            substitute:
+              ADDON_REPLICAS: ${QUOTE}${ADDON_REPLICAS}${QUOTE}
+              CLUSTER_NAME: ${QUOTE}${CLUSTER_NAME}${QUOTE}
+              FOO_BAR: ${QUOTE}${FOO_BAR}${QUOTE}
+      target:
+        kind: Kustomization
+        group: kustomize.toolkit.fluxcd.io
+        version: v1

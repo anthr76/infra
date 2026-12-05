@@ -114,22 +114,23 @@ sops <file>.sops.yaml
   - `b2/` - Backblaze B2 storage buckets
   - `tf-states/` - Terraform state configurations
 
-- **`k8s/`** - Kubernetes manifests
-  - `base/` - Base Kustomize configurations (each subdirectory = namespace)
-  - `clusters/` - Cluster-specific overlays (qgr1-cluster-0, civo-mgmt-0)
-  - `rbac/` - RBAC configurations
+- **`kubernetes/`** - Kubernetes manifests
+  - `apps/base/` - App manifests (each subdirectory = namespace)
+  - `apps/<cluster>/` - Flux Kustomizations that deploy apps to a cluster (qgr1-cluster-0, civo-mgmt-0)
+  - `clusters/<cluster>/` - Flux entry point: FluxInstance, cluster-config ConfigMap, `cluster-apps` Kustomization
+  - `components/` - Shared Kustomize components
 
 - **`docs/`** - Infrastructure documentation
 
 ### Kubernetes Namespace Organization
 
-**Critical Rule:** Each directory under `k8s/base/` maps 1:1 to a Kubernetes namespace.
+**Critical Rule:** Each directory under `kubernetes/apps/base/` maps 1:1 to a Kubernetes namespace.
 
 Examples:
-- `k8s/base/flux-system/` → `flux-system` namespace
-- `k8s/base/home/` → `home` namespace
-- `k8s/base/media/` → `media` namespace
-- `k8s/base/volsync-system/` → `volsync-system` namespace
+- `kubernetes/apps/base/flux-system/` → `flux-system` namespace
+- `kubernetes/apps/base/home/` → `home` namespace
+- `kubernetes/apps/base/media/` → `media` namespace
+- `kubernetes/apps/base/volsync-system/` → `volsync-system` namespace
 
 Namespaces include: database, default, federation, flux-system, home, infra, kube-system, media, monitoring, networking, rook-ceph, volsync-system, kamaji-system, tailscale, tenant-cluster-qgr1, external-secrets, reloader, descheduler, node-feature-discovery.
 
@@ -144,10 +145,11 @@ Standard Terraform files: `main.tf`, `variables.tf`, `providers.tf`, `outputs.tf
 
 ### GitOps with Flux
 
-- **Flux Operator:** Used for managing Flux installation (see `k8s/base/flux-system/flux-operator/`)
-- **HelmRepositories:** All HelmRepository CRs belong in `k8s/base/flux-system/helm-chart-repositories/`
+- **Flux Operator:** Used for managing Flux installation (see `kubernetes/apps/base/flux-system/flux-operator/`)
+- **HelmRepositories:** All HelmRepository CRs belong in `kubernetes/apps/base/flux-system/helm-chart-repositories/`
 - **Kustomize:** Used for all configuration management
-- **Cluster Overlays:** Located in `k8s/clusters/<cluster-name>/`
+- **Per-app Kustomizations:** `kubernetes/apps/<cluster>/<namespace>/apps/<app>/ks.yaml`; the namespace `kustomization.yaml` sets the namespace of every Flux Kustomization in it
+- **Cluster variables:** `kubernetes/clusters/<cluster>/cluster-config.yaml`; a new key must also be added to the `postBuild.substitute` patch in `kubernetes/clusters/<cluster>/apps.yaml`
 - **Secret Management:** Migrating to Bitwarden Secrets Manager (see migration notes below)
 
 ## Critical Guidelines
@@ -166,8 +168,8 @@ Configuration: `.github/renovate.json5`
 
 ### Kubernetes Best Practices
 
-1. **Namespace Mapping:** Follow the 1:1 directory-to-namespace mapping in `k8s/base/`
-2. **HelmRepositories:** Always add to `k8s/base/flux-system/helm-chart-repositories/`
+1. **Namespace Mapping:** Follow the 1:1 directory-to-namespace mapping in `kubernetes/apps/base/`
+2. **HelmRepositories:** Always add to `kubernetes/apps/base/flux-system/helm-chart-repositories/`
 3. **Secret Management:** Migrating to Bitwarden Secrets Manager - see migration notes
 4. **Resource Management:** Always specify resource requests/limits
 5. **Versioning:** Pin chart versions and container images for Renovate tracking
@@ -311,7 +313,7 @@ VolSync is used for PVC backup and disaster recovery:
 - **ReplicationSource:** Configured for PVCs requiring backup
 - **Destination:** rsync.net for off-site storage
 - **Scheduling:** Defined per-application in namespace configurations
-- **Namespace:** Resources in `k8s/base/volsync-system/`
+- **Namespace:** Resources in `kubernetes/apps/base/volsync-system/`
 
 Documentation: `docs/volsync/`
 
@@ -322,13 +324,12 @@ Documentation: `docs/volsync/`
 - **Primary Cluster:** qgr1-cluster-0 (on-premises)
 - **Management Cluster:** civo-mgmt-0
 
-Cluster overlays in: `k8s/clusters/<cluster-name>/`
+Flux entry point per cluster: `kubernetes/clusters/<cluster-name>/`
 
 ### Flux Resource Organization
 
 ```
-k8s/base/flux-system/
-├── cluster-config/          # Cluster-specific configurations
+kubernetes/apps/base/flux-system/
 ├── flux-operator/           # Flux operator installation
 ├── helm-chart-repositories/ # All HelmRepository CRs
 ├── monitoring/              # Flux monitoring setup
@@ -338,10 +339,10 @@ k8s/base/flux-system/
 
 ### Common Flux Patterns
 
-1. **Adding a HelmRepository:** Always place in `k8s/base/flux-system/helm-chart-repositories/`
-2. **Adding a HelmRelease:** Place in appropriate namespace directory under `k8s/base/<namespace>/`
+1. **Adding a HelmRepository:** Always place in `kubernetes/apps/base/flux-system/helm-chart-repositories/`
+2. **Adding a HelmRelease:** Place in appropriate namespace directory under `kubernetes/apps/base/<namespace>/`
 3. **Using Secrets:** Transitioning to Bitwarden Secrets Manager
-4. **Cluster-specific overrides:** Use Kustomize overlays in `k8s/clusters/<cluster>/`
+4. **Deploying an app to a cluster:** Add `kubernetes/apps/<cluster>/<namespace>/apps/<app>/ks.yaml` and list it in `kubernetes/apps/<cluster>/<namespace>/kustomization.yaml`
 
 ## Pre-commit Hooks
 

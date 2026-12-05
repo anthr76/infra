@@ -1,0 +1,46 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cilium
+spec:
+  interval: 30m
+  path: ./kubernetes/apps/base/kube-system/cilium
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cilium-gateway-api
+spec:
+  dependsOn:
+    - name: cilium
+  interval: 30m
+  path: ./kubernetes/apps/base/kube-system/cilium/gateway-api
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cilium-bgp-config
+spec:
+  dependsOn:
+    - name: cilium
+  interval: 30m
+  path: ./kubernetes/apps/base/kube-system/cilium/bgp-config
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false

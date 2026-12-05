@@ -1,0 +1,10 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tenant-cluster-qgr1
+components:
+  - ../../../components/namespace
+resources:
+  - ../../base/tenant-cluster-qgr1
+  - ./apps/bootstrap/ks.yaml
+  - ./apps/control-plane/ks.yaml

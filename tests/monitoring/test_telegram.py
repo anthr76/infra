@@ -8,7 +8,7 @@ from pathlib import Path
 
 from ruamel.yaml import YAML
 
-RELEASE = Path(__file__).resolve().parents[2] / 'k8s/base/monitoring/kube-prometheus-stack/helm-release.yaml'
+RELEASE = Path(__file__).resolve().parents[2] / 'kubernetes/apps/base/monitoring/kube-prometheus-stack/helm-release.yaml'
 VALUES = YAML(typ='safe').load(RELEASE)['spec']['values']
 COMMAND = 'kubectl get events -A --field-selector reason=Evicted'
 

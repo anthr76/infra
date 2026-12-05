@@ -1,0 +1,11 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: home
+components:
+  - ../../../components/namespace
+resources:
+  - ../../base/home
+  - ./apps/esphome/ks.yaml
+  - ./apps/home-assistant-nwk3/ks.yaml
+  - ./apps/nats/ks.yaml
