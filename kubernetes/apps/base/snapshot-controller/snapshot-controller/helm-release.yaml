@@ -10,10 +10,8 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: snapshot-controller
-      version: 5.4.1
-      sourceRef:
-        kind: HelmRepository
-        name: snapshot-controller
-        namespace: flux-system
+      url: oci://ghcr.io/piraeusdatastore/helm-charts/snapshot-controller
+      ref:
+        tag: 5.4.1

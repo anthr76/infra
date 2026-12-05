@@ -11,13 +11,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: prometheus-blackbox-exporter
-      version: 12.0.0
-      sourceRef:
-        kind: HelmRepository
-        name: prometheus-community-oci
-        namespace: flux-system
+      url: oci://ghcr.io/prometheus-community/charts/prometheus-blackbox-exporter
+      ref:
+        tag: 12.0.0
   values:
     fullnameOverride: blackbox-exporter
     # Unprivileged ICMP via ping_group_range keeps all capabilities dropped.

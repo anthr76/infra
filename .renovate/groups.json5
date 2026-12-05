@@ -41,7 +41,7 @@
       description: "AMD GPU Operator Group",
       groupName: "amd-gpu-operator",
       matchDatasources: ["docker", "helm"],
-      matchPackageNames: ["/gpu-operator-charts/", "/(^|\\/)rocm\\//"],
+      matchPackageNames: ["/gpu-operator-charts/", "/charts-mirror\\/amd-gpu-operator$/", "/(^|\\/)rocm\\//"],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },

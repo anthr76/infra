@@ -9,13 +9,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: grafana
-      version: 14.7.1
-      sourceRef:
-        kind: HelmRepository
-        name: grafana-community-charts
-        namespace: flux-system
+      url: oci://ghcr.io/grafana-community/helm-charts/grafana
+      ref:
+        tag: 14.7.1
   values:
     # State lives in the grafana-pg CloudNativePG cluster, so Grafana is stateless
     # and can run several replicas.

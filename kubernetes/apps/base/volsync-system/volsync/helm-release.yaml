@@ -9,15 +9,14 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: volsync
-      sourceRef:
-        kind: HelmRepository
-        name: backube-charts
-        namespace: flux-system
-      version: "0.18.5"
+      url: oci://ghcr.io/home-operations/charts-mirror/volsync-perfectra1n
+      ref:
+        tag: 0.18.5
   values:
     fullnameOverride: volsync # Required for volsync-perfectra1n fork
+    nameOverride: volsync
     image: &image
       repository: ghcr.io/perfectra1n/volsync
       tag: v0.17.11

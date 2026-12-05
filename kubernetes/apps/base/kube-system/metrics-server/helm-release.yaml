@@ -9,13 +9,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: metrics-server
-      version: 3.14.0
-      sourceRef:
-        kind: HelmRepository
-        name: metrics-server-charts
-        namespace: flux-system
+      url: oci://ghcr.io/home-operations/charts-mirror/metrics-server
+      ref:
+        tag: 3.14.0
   values:
     args:
       - --kubelet-insecure-tls

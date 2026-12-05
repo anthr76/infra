@@ -8,13 +8,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: brrpolice
-      version: 0.16.6
-      sourceRef:
-        kind: HelmRepository
-        name: zariel-charts
-        namespace: flux-system
+      url: oci://ghcr.io/zariel/charts/brrpolice
+      ref:
+        tag: 0.16.6
   install:
     remediation:
       retries: 3

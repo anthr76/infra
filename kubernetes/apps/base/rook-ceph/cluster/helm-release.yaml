@@ -9,13 +9,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: rook-ceph-cluster
-      version: 1.21.2
-      sourceRef:
-        kind: HelmRepository
-        name: rook-ceph-charts
-        namespace: flux-system
+      url: oci://ghcr.io/rook/rook-ceph-cluster
+      ref:
+        tag: 1.21.2
   dependsOn:
     - name: rook-ceph
   # A Ceph upgrade takes far longer than a Helm timeout, and Rook reconciles the

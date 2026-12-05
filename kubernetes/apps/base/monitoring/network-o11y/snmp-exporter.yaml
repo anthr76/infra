@@ -16,13 +16,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: prometheus-snmp-exporter
-      version: 9.21.1
-      sourceRef:
-        kind: HelmRepository
-        name: prometheus-community-oci
-        namespace: flux-system
+      url: oci://ghcr.io/prometheus-community/charts/prometheus-snmp-exporter
+      ref:
+        tag: 9.21.1
   values:
     fullnameOverride: snmp-exporter
     podSecurityContext:

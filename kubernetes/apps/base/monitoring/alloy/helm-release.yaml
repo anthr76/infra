@@ -9,13 +9,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: alloy
-      version: 1.16.0
-      sourceRef:
-        kind: HelmRepository
-        name: grafana-charts
-        namespace: flux-system
+      url: oci://ghcr.io/grafana/helm-charts/alloy
+      ref:
+        tag: 1.16.0
   values:
     controller:
       type: daemonset

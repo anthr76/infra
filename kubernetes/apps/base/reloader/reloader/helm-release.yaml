@@ -9,13 +9,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: reloader
-      version: 2.2.21
-      sourceRef:
-        kind: HelmRepository
-        name: stakater-charts
-        namespace: flux-system
+      url: oci://ghcr.io/stakater/charts/reloader
+      ref:
+        tag: 2.2.21
   values:
     reloader:
       watchGlobally: true

@@ -9,14 +9,13 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: gpu-operator-charts
-      version: v1.5.1
-      sourceRef:
-        kind: HelmRepository
-        name: amd-gpu-operator-charts
-        namespace: flux-system
+      url: oci://ghcr.io/home-operations/charts-mirror/amd-gpu-operator
+      ref:
+        tag: 1.5.1
   values:
+    nameOverride: gpu-operator-charts
     node-feature-discovery:
       enabled: false
     installdefaultNFDRule: false

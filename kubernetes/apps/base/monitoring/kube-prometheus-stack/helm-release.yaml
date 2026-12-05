@@ -9,13 +9,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: kube-prometheus-stack
-      version: 94.5.0
-      sourceRef:
-        kind: HelmRepository
-        name: prometheus-community-oci
-        namespace: flux-system
+      url: oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
+      ref:
+        tag: 94.5.0
   values:
     # The Prometheus Operator CRDs already exist on the cluster (applied out of band
     # with plain kubectl, so helm does not own them). The upgrade job server-side

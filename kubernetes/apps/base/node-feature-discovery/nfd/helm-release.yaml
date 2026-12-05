@@ -9,13 +9,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: node-feature-discovery
-      version: 0.20.1
-      sourceRef:
-        kind: HelmRepository
-        name: node-feature-discovery-charts
-        namespace: flux-system
+      url: oci://registry.k8s.io/nfd/charts/node-feature-discovery
+      ref:
+        tag: 0.20.1
   values:
     master:
       resources:

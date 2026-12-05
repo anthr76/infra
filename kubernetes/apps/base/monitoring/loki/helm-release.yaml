@@ -9,13 +9,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: loki
-      version: 21.6.5
-      sourceRef:
-        kind: HelmRepository
-        name: grafana-community-charts
-        namespace: flux-system
+      url: oci://ghcr.io/grafana-community/helm-charts/loki
+      ref:
+        tag: 21.6.5
   values:
     deploymentMode: Monolithic
 

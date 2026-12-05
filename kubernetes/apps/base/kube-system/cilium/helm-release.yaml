@@ -9,13 +9,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: cilium
-      version: 1.20.5
-      sourceRef:
-        kind: HelmRepository
-        name: cilium-charts
-        namespace: flux-system
+      url: oci://quay.io/cilium/charts/cilium
+      ref:
+        tag: 1.20.5
   postRenderers:
     - kustomize:
         patches:

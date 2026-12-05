@@ -57,7 +57,7 @@ Flux syncs `kubernetes/clusters/<cluster-name>/`, whose `cluster-apps` Kustomiza
 ├── kubernetes/             # Kubernetes manifests
 │   ├── apps/
 │   │   ├── base/           # App manifests (namespace = directory name)
-│   │   │   ├── flux-system/    # Flux and HelmRepositories
+│   │   │   ├── flux-system/    # Flux and the remaining HelmRepositories
 │   │   │   ├── home/           # Home automation (Home Assistant, ESPHome)
 │   │   │   ├── media/          # Media services (Plex, qBittorrent)
 │   │   │   ├── monitoring/     # Prometheus, Grafana, Alert Manager
@@ -73,7 +73,7 @@ Flux syncs `kubernetes/clusters/<cluster-name>/`, whose `cluster-apps` Kustomiza
 
 **Key Principles:**
 - Each directory under `kubernetes/apps/base/` maps 1:1 to a Kubernetes namespace
-- All HelmRepository resources live in `kubernetes/apps/base/flux-system/helm-chart-repositories/`
+- HelmReleases use inline OCI charts (`spec.chart.kind: OCIRepository`). Charts with no OCI source use a HelmRepository in `kubernetes/apps/base/flux-system/helm-chart-repositories/`
 - A cluster deploys an app with `kubernetes/apps/<cluster>/<namespace>/apps/<app>/ks.yaml`, listed in that namespace's `kustomization.yaml`
 
 ---

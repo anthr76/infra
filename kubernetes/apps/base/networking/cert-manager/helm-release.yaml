@@ -7,13 +7,11 @@ metadata:
 spec:
   interval: 5m
   chart:
+    kind: OCIRepository
     spec:
-      chart: cert-manager
-      version: v1.21.3
-      sourceRef:
-        kind: HelmRepository
-        name: jetstack-charts
-        namespace: flux-system
+      url: oci://quay.io/jetstack/charts/cert-manager
+      ref:
+        tag: v1.21.3
       interval: 5m
   install:
     crds: CreateReplace

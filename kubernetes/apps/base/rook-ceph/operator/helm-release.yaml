@@ -13,13 +13,11 @@ spec:
   upgrade:
     crds: CreateReplace
   chart:
+    kind: OCIRepository
     spec:
-      chart: rook-ceph
-      version: 1.21.2
-      sourceRef:
-        kind: HelmRepository
-        name: rook-ceph-charts
-        namespace: flux-system
+      url: oci://ghcr.io/rook/rook-ceph
+      ref:
+        tag: 1.21.2
   values:
     crds:
       enabled: true

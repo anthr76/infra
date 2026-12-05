@@ -7,13 +7,11 @@ metadata:
 spec:
   interval: 5m
   chart:
+    kind: OCIRepository
     spec:
-      chart: trust-manager
-      version: v0.26.0
-      sourceRef:
-        kind: HelmRepository
-        name: jetstack-charts
-        namespace: flux-system
+      url: oci://quay.io/jetstack/charts/trust-manager
+      ref:
+        tag: v0.26.0
       interval: 5m
   install:
     crds: CreateReplace

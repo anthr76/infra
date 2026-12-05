@@ -9,12 +9,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: spegel
-      sourceRef:
-        kind: HelmRepository
-        name: spegel
-        namespace: flux-system
+      url: oci://ghcr.io/spegel-org/helm-charts/spegel
+      ref:
+        semver: "*"
   values:
     serviceMonitor:
       enabled: true

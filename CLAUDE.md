@@ -146,7 +146,7 @@ Standard Terraform files: `main.tf`, `variables.tf`, `providers.tf`, `outputs.tf
 ### GitOps with Flux
 
 - **Flux Operator:** Used for managing Flux installation (see `kubernetes/apps/base/flux-system/flux-operator/`)
-- **HelmRepositories:** All HelmRepository CRs belong in `kubernetes/apps/base/flux-system/helm-chart-repositories/`
+- **Helm charts:** Use an inline OCI chart in the HelmRelease (`spec.chart.kind: OCIRepository`), from the upstream OCI registry or else `oci://ghcr.io/home-operations/charts-mirror`. Add a HelmRepository to `kubernetes/apps/base/flux-system/helm-chart-repositories/` only for a chart with no OCI source
 - **Kustomize:** Used for all configuration management
 - **Per-app Kustomizations:** `kubernetes/apps/<cluster>/<namespace>/apps/<app>/ks.yaml`; the namespace `kustomization.yaml` sets the namespace of every Flux Kustomization in it
 - **Cluster variables:** `kubernetes/clusters/<cluster>/cluster-config.yaml`; a new key must also be added to the `postBuild.substitute` patch in `kubernetes/clusters/<cluster>/apps.yaml`
@@ -169,7 +169,7 @@ Configuration: `.github/renovate.json5`
 ### Kubernetes Best Practices
 
 1. **Namespace Mapping:** Follow the 1:1 directory-to-namespace mapping in `kubernetes/apps/base/`
-2. **HelmRepositories:** Always add to `kubernetes/apps/base/flux-system/helm-chart-repositories/`
+2. **Helm charts:** Use an inline OCI chart in the HelmRelease (`spec.chart.kind: OCIRepository`), from the upstream OCI registry or else `oci://ghcr.io/home-operations/charts-mirror`. Add a HelmRepository to `kubernetes/apps/base/flux-system/helm-chart-repositories/` only for a chart with no OCI source
 3. **Secret Management:** Migrating to Bitwarden Secrets Manager - see migration notes
 4. **Resource Management:** Always specify resource requests/limits
 5. **Versioning:** Pin chart versions and container images for Renovate tracking
@@ -331,7 +331,7 @@ Flux entry point per cluster: `kubernetes/clusters/<cluster-name>/`
 ```
 kubernetes/apps/base/flux-system/
 ├── flux-operator/           # Flux operator installation
-├── helm-chart-repositories/ # All HelmRepository CRs
+├── helm-chart-repositories/ # HelmRepository CRs for charts with no OCI source
 ├── monitoring/              # Flux monitoring setup
 ├── notifications/           # Flux notifications
 └── webhook/                 # Flux webhook receivers
@@ -339,7 +339,7 @@ kubernetes/apps/base/flux-system/
 
 ### Common Flux Patterns
 
-1. **Adding a HelmRepository:** Always place in `kubernetes/apps/base/flux-system/helm-chart-repositories/`
+1. **Adding a chart:** Use an inline OCI chart in the HelmRelease (`spec.chart.kind: OCIRepository`), from the upstream OCI registry or else `oci://ghcr.io/home-operations/charts-mirror`. Add a HelmRepository to `kubernetes/apps/base/flux-system/helm-chart-repositories/` only for a chart with no OCI source
 2. **Adding a HelmRelease:** Place in appropriate namespace directory under `kubernetes/apps/base/<namespace>/`
 3. **Using Secrets:** Transitioning to Bitwarden Secrets Manager
 4. **Deploying an app to a cluster:** Add `kubernetes/apps/<cluster>/<namespace>/apps/<app>/ks.yaml` and list it in `kubernetes/apps/<cluster>/<namespace>/kustomization.yaml`
@@ -447,7 +447,7 @@ spec:
 
 ### App Template Chart
 
-All media applications use the bjw-s `app-template` Helm chart (version 4.x+) from the `bjw-s` HelmRepository in the `flux-system` namespace.
+All media applications use the bjw-s `app-template` Helm chart (version 4.x+) from `oci://ghcr.io/bjw-s-labs/helm/app-template`.
 
 **Standard HelmRelease structure:**
 ```yaml
@@ -459,13 +459,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: app-template
-      version: 4.x.x
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s
-        namespace: flux-system
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 4.x.x
   values:
     controllers:
       app-name:

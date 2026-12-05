@@ -9,13 +9,11 @@ metadata:
 spec:
   interval: 30m
   chart:
+    kind: OCIRepository
     spec:
-      chart: kubelet-csr-approver
-      version: 1.2.16
-      sourceRef:
-        kind: HelmRepository
-        name: kubelet-csr-approver-charts
-        namespace: flux-system
+      url: oci://ghcr.io/postfinance/charts/kubelet-csr-approver
+      ref:
+        tag: 1.2.16
   install:
     createNamespace: true
     remediation:
