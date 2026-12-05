@@ -1,0 +1,158 @@
+---
+name: Flate
+
+on:
+  pull_request:
+    branches: ["main"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # renovate: datasource=github-releases depName=home-operations/flate
+  FLATE_VERSION: "0.8.2"
+
+jobs:
+  filter:
+    name: Flate - Filter
+    runs-on: ubuntu-latest
+    outputs:
+      changed-files: ${{ steps.changed-files.outputs.changed_files }}
+      clusters: ${{ steps.clusters.outputs.clusters }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: kubernetes/clusters
+
+      - name: Get Changed Files
+        id: changed-files
+        uses: bjw-s-labs/action-changed-files@147be9638332cf68fd60714a610509d7a9360d60 # v0.7.0
+        with:
+          # Also run when this workflow changes, so CI changes get exercised.
+          patterns: |
+            kubernetes/**/*
+            .github/workflows/flate.yaml
+
+      - name: Generate Cluster Matrix
+        id: clusters
+        run: |
+          clusters=$(ls -d kubernetes/clusters/*/ | xargs -n1 basename | jq -R -s -c 'split("\n") | map(select(length > 0))')
+          echo "clusters=$clusters" >> $GITHUB_OUTPUT
+
+  test:
+    if: ${{ needs.filter.outputs.changed-files != '[]' }}
+    needs: filter
+    name: Flate - Test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        cluster: ${{ fromJson(needs.filter.outputs.clusters) }}
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Mise
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          cache: false
+          install: false
+
+      # The path must equal the FluxInstance sync.path, or flate skips the root layer.
+      - name: Run flate test
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mise exec "aqua:home-operations/flate@${FLATE_VERSION}" -- \
+            flate test --no-progress --path "kubernetes/clusters/${CLUSTER}"
+
+  diff:
+    if: ${{ needs.filter.outputs.changed-files != '[]' }}
+    needs: filter
+    name: Flate - Diff
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    strategy:
+      matrix:
+        cluster: ${{ fromJson(needs.filter.outputs.clusters) }}
+        resource: ["helmrelease", "kustomization"]
+      fail-fast: false
+    steps:
+      - name: Checkout Pull Request Branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pull
+          persist-credentials: false
+
+      - name: Checkout Default Branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: default
+          persist-credentials: false
+          ref: "${{ github.event.repository.default_branch }}"
+
+      - name: Setup Mise
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          cache: false
+          install: false
+
+      # The default branch keeps the k8s/ layout until the kubernetes/ layout merges.
+      - name: Run flate diff
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+          RESOURCE: ${{ matrix.resource }}
+        run: |
+          orig="default/kubernetes/clusters/${CLUSTER}"
+          [ -d "$orig" ] || orig="default/k8s/clusters/${CLUSTER}/gotk/flux-system"
+          mise exec "aqua:home-operations/flate@${FLATE_VERSION}" -- \
+            flate diff "$RESOURCE" --no-progress --output diff \
+              --path "pull/kubernetes/clusters/${CLUSTER}" \
+              --path-orig "$orig" > diff.patch
+
+      # Write the comment body to a file: passing a large diff through step
+      # outputs/inputs hits "Argument list too long", and GitHub caps comments
+      # at 65536 characters.
+      - name: Generate Comment
+        id: comment
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+          RESOURCE: ${{ matrix.resource }}
+        run: |
+          if [ ! -s diff.patch ]; then
+            echo "has_diff=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          limit=60000
+          {
+            echo "## ${CLUSTER} - ${RESOURCE}"
+            echo '```diff'
+            head -c "$limit" diff.patch
+            echo '```'
+            if [ "$(wc -c < diff.patch)" -gt "$limit" ]; then
+              echo
+              echo "_Diff truncated to ${limit} bytes; see the workflow logs for the full output._"
+            fi
+          } > comment.md
+          cat diff.patch
+          echo "has_diff=true" >> "$GITHUB_OUTPUT"
+
+      - if: ${{ steps.comment.outputs.has_diff == 'true' }}
+        name: Add Comment
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        with:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          header: ${{ github.event.pull_request.number }}/kubernetes/${{ matrix.cluster }}/${{ matrix.resource }}
+          path: comment.md

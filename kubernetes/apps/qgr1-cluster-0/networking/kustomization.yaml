@@ -1,0 +1,12 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: networking
+components:
+  - ../../../components/namespace
+resources:
+  - ../../base/networking
+  - ./apps/cert-manager/ks.yaml
+  - ./apps/cloudflare-tunnel/ks.yaml
+  - ./apps/external-dns/ks.yaml
+  - ./apps/trust-manager/ks.yaml

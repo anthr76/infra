@@ -1,0 +1,23 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: tailscale
+  namespace: tailscale
+spec:
+  interval: 10m
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/home-operations/charts-mirror/tailscale-operator
+      ref:
+        tag: 1.106.4
+  values:
+    operatorConfig:
+      # Observed ~90Mi.
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi

@@ -40,7 +40,7 @@ This is a multi-cloud, multi-environment setup supporting home automation, media
 
 ### GitOps Workflow
 
-Flux monitors this Git repository and recursively applies Kustomizations in `k8s/clusters/<cluster-name>/`. Applications are deployed as HelmReleases with dependency management. Renovate watches for updates to container images, Helm charts, and Terraform modules, automatically creating pull requests.
+Flux syncs `kubernetes/clusters/<cluster-name>/`, whose `cluster-apps` Kustomization applies one Flux Kustomization per app from `kubernetes/apps/<cluster-name>/`. Applications are deployed as HelmReleases with dependency management. Renovate watches for updates to container images, Helm charts, and Terraform modules, automatically creating pull requests.
 
 ---
 
@@ -54,25 +54,27 @@ Flux monitors this Git repository and recursively applies Kustomizations in `k8s
 │   ├── scr1/               # Primary on-premises site (migrating to qgr1)
 │   ├── nwk1/               # Secondary network site
 │   └── b2/                 # Backblaze B2 storage
-├── k8s/                    # Kubernetes manifests
-│   ├── base/               # Base configs (namespace = directory name)
-│   │   ├── flux-system/    # Flux and HelmRepositories
-│   │   ├── home/           # Home automation (Home Assistant, ESPHome)
-│   │   ├── media/          # Media services (Plex, qBittorrent)
-│   │   ├── monitoring/     # Prometheus, Grafana, Alert Manager
-│   │   ├── database/       # PostgreSQL, Redis, CouchDB
-│   │   └── ...             # Other namespaces
-│   └── clusters/           # Cluster-specific overlays
-│       ├── qgr1-cluster-0/ # Primary on-prem cluster
-│       └── civo-mgmt-0/    # Management cluster
+├── kubernetes/             # Kubernetes manifests
+│   ├── apps/
+│   │   ├── base/           # App manifests (namespace = directory name)
+│   │   │   ├── flux-system/    # Flux and the remaining HelmRepositories
+│   │   │   ├── home/           # Home automation (Home Assistant, ESPHome)
+│   │   │   ├── media/          # Media services (Plex, qBittorrent)
+│   │   │   ├── monitoring/     # Prometheus, Grafana, Alert Manager
+│   │   │   ├── database/       # PostgreSQL, Redis, CouchDB
+│   │   │   └── ...             # Other namespaces
+│   │   ├── qgr1-cluster-0/ # Apps deployed to the primary on-prem cluster
+│   │   └── civo-mgmt-0/    # Apps deployed to the management cluster
+│   ├── clusters/           # Flux entry point per cluster (FluxInstance, cluster-config, cluster-apps)
+│   └── components/         # Shared Kustomize components
 ├── docs/                   # Documentation
 └── hack/                   # Utilities and scripts
 ```
 
 **Key Principles:**
-- Each directory under `k8s/base/` maps 1:1 to a Kubernetes namespace
-- All HelmRepository resources live in `k8s/base/flux-system/helm-chart-repositories/`
-- Cluster-specific overrides use Kustomize overlays in `k8s/clusters/`
+- Each directory under `kubernetes/apps/base/` maps 1:1 to a Kubernetes namespace
+- HelmReleases use inline OCI charts (`spec.chart.kind: OCIRepository`). Charts with no OCI source use a HelmRepository in `kubernetes/apps/base/flux-system/helm-chart-repositories/`
+- A cluster deploys an app with `kubernetes/apps/<cluster>/<namespace>/apps/<app>/ks.yaml`, listed in that namespace's `kustomization.yaml`
 
 ---
 

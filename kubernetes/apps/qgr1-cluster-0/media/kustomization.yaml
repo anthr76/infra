@@ -1,0 +1,22 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: media
+components:
+  - ../../../components/namespace
+resources:
+  - ../../base/media
+  - ./apps/autobrr/ks.yaml
+  - ./apps/bazarr/ks.yaml
+  - ./apps/brrpolice/ks.yaml
+  - ./apps/cleanrr/ks.yaml
+  - ./apps/jellyfin/ks.yaml
+  - ./apps/prowlarr/ks.yaml
+  - ./apps/qbittorrent/ks.yaml
+  - ./apps/qui/ks.yaml
+  - ./apps/radarr/ks.yaml
+  - ./apps/recyclarr/ks.yaml
+  - ./apps/sabnzbd/ks.yaml
+  - ./apps/seerr/ks.yaml
+  - ./apps/sonarr/ks.yaml
+  - ./apps/unpackerr/ks.yaml

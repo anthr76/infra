@@ -19,10 +19,16 @@
     },
     {
       matchDatasources: ["docker"],
+      // OCI charts also use the docker datasource.
+      matchJsonata: ["$not(depType = 'HelmChart')"],
       addLabels: ["renovate/container"],
     },
     {
       matchDatasources: ["helm"],
+      addLabels: ["renovate/helm"],
+    },
+    {
+      matchDepTypes: ["HelmChart"],
       addLabels: ["renovate/helm"],
     },
     {

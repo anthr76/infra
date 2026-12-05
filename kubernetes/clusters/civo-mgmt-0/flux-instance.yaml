@@ -1,0 +1,27 @@
+---
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux
+  namespace: flux-system
+spec:
+  distribution:
+    # renovate: datasource=github-releases depName=fluxcd/flux2
+    version: "2.10.1"
+    registry: "ghcr.io/fluxcd"
+  components:
+    - source-controller
+    - kustomize-controller
+    - helm-controller
+    - notification-controller
+  cluster:
+    type: kubernetes
+    multitenant: false
+    networkPolicy: false
+    domain: "cluster.local"
+  sync:
+    kind: GitRepository
+    url: ssh://git@github.com/anthr76/infra
+    ref: "refs/heads/main"
+    path: "kubernetes/clusters/civo-mgmt-0"
+    pullSecret: "flux-system"

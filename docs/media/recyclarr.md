@@ -6,7 +6,7 @@ This document explains how the recyclarr configuration manages quality profiles 
 
 Recyclarr syncs quality profiles and custom formats from [TRaSH Guides](https://trash-guides.info/) to Sonarr and Radarr. The configuration supports both regular media and anime content using a single-instance approach.
 
-**Configuration file:** `k8s/base/media/recyclarr/recyclarr.yml`
+**Configuration file:** `kubernetes/apps/base/media/recyclarr/recyclarr.yml`
 
 ## Architecture
 
