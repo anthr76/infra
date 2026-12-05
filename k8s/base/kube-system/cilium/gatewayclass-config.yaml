@@ -1,0 +1,20 @@
+---
+# Temporary: every HTTP request on both QGR1 gateways is logged. Filter on
+# upstream_cluster when reading the logs. No raw URL, headers or client IPs.
+apiVersion: cilium.io/v2alpha1
+kind: CiliumGatewayClassConfig
+metadata:
+  name: qgr1-http-access-logs
+  namespace: kube-system
+spec:
+  telemetry:
+    accessLogs:
+      - format: JSON
+        targets: [HTTP]
+        json:
+          start_time: "%START_TIME%"
+          upstream_cluster: "%UPSTREAM_CLUSTER%"
+          response_code: "%RESPONSE_CODE%"
+          bytes_sent: "%BYTES_SENT%"
+          duration_ms: "%DURATION%"
+          response_flags: "%RESPONSE_FLAGS%"

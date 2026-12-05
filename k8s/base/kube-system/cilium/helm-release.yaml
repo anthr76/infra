@@ -16,6 +16,26 @@ spec:
         kind: HelmRepository
         name: cilium-charts
         namespace: flux-system
+  postRenderers:
+    - kustomize:
+        patches:
+          # Attach access-log config to the Helm-owned GatewayClass (not a Gateway)
+          - target:
+              group: gateway.networking.k8s.io
+              version: v1
+              kind: GatewayClass
+              name: cilium
+            patch: |
+              apiVersion: gateway.networking.k8s.io/v1
+              kind: GatewayClass
+              metadata:
+                name: cilium
+              spec:
+                parametersRef:
+                  group: cilium.io
+                  kind: CiliumGatewayClassConfig
+                  name: qgr1-http-access-logs
+                  namespace: kube-system
   values:
     autoDirectNodeRoutes: true
     bandwidthManager:
