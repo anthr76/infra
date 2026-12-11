@@ -1,0 +1,37 @@
+---
+# Manages UptimeRobot monitors as Monitor resources (github.com/joelp172/uptime-robot-operator).
+# Account and Contact live in ../config; monitors next to whatever uses them.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: uptime-robot-operator
+  namespace: uptime-robot-system
+  labels:
+    component.kutara.io/part-of: standard-helm-release
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: uptime-robot-operator
+      version: 1.24.1
+      sourceRef:
+        kind: HelmRepository
+        name: uptime-robot-operator
+        namespace: flux-system
+  # CRDs ship in the chart's crds/ directory, which Helm alone never upgrades.
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  values:
+    # The namespace comes from ../namespace.yaml.
+    namespace:
+      create: false
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+    serviceMonitor:
+      enabled: true

@@ -1,0 +1,10 @@
+---
+# Existing alert contact (the account email), referenced by its UptimeRobot ID.
+apiVersion: uptimerobot.com/v1alpha1
+kind: Contact
+metadata:
+  name: email
+spec:
+  isDefault: true
+  contact:
+    id: "4679024"

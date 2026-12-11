@@ -1,0 +1,38 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: uptime-robot-system
+  namespace: flux-system
+  labels:
+    component.kutara.io/part-of: definitions
+spec:
+  path: "./k8s/base/uptime-robot-system"
+  prune: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: uptime-robot-system-uptime-robot-operator
+  namespace: flux-system
+  labels:
+    component.kutara.io/part-of: definitions
+spec:
+  path: "./k8s/base/uptime-robot-system/uptime-robot-operator"
+  prune: true
+  dependsOn:
+    - name: uptime-robot-system
+---
+# Account, Contact and site monitors: needs the operator's CRDs first.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: uptime-robot-system-config
+  namespace: flux-system
+  labels:
+    component.kutara.io/part-of: definitions
+spec:
+  path: "./k8s/base/uptime-robot-system/config"
+  prune: true
+  dependsOn:
+    - name: uptime-robot-system-uptime-robot-operator

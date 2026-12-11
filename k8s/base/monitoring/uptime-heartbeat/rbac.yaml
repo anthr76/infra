@@ -1,0 +1,24 @@
+---
+# ServiceAccount "uptime-heartbeat" is created by the HelmRelease.
+# Read-only: the bridge lists Monitors for check URLs and heartbeat URLs.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: uptime-heartbeat
+rules:
+  - apiGroups: [uptimerobot.com]
+    resources: [monitors]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: uptime-heartbeat
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: uptime-heartbeat
+subjects:
+  - kind: ServiceAccount
+    name: uptime-heartbeat
+    namespace: monitoring

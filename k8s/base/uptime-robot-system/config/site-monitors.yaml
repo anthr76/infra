@@ -1,0 +1,63 @@
+---
+# Off-site ping of each site's router (power + internet). Created by hand on
+# 2026-12-11 and adopted here; prune: false keeps the monitor and its history
+# if a resource is ever removed by mistake. Tag status-page = on status.kutara.io.
+apiVersion: uptimerobot.com/v1alpha1
+kind: Monitor
+metadata:
+  name: site-qgr1
+  namespace: uptime-robot-system
+  annotations:
+    uptimerobot.com/adopt-id: "804987425"
+spec:
+  prune: false
+  syncInterval: 1h
+  contacts:
+    - name: email
+  monitor:
+    name: qgr1 fw1 (site power/internet)
+    type: Ping
+    status: 1  # 1 = running, 0 = paused
+    url: fw1.qgr1.rabbito.tech
+    interval: 1m
+    tags: [qgr1, status-page]
+---
+apiVersion: uptimerobot.com/v1alpha1
+kind: Monitor
+metadata:
+  name: site-nwk2
+  namespace: uptime-robot-system
+  annotations:
+    uptimerobot.com/adopt-id: "804987442"
+spec:
+  prune: false
+  syncInterval: 1h
+  contacts:
+    - name: email
+  monitor:
+    name: nwk2 fw1 (site power/internet)
+    type: Ping
+    status: 1  # 1 = running, 0 = paused
+    url: fw1.nwk2.rabbito.tech
+    interval: 1m
+    tags: [nwk2, status-page]
+---
+apiVersion: uptimerobot.com/v1alpha1
+kind: Monitor
+metadata:
+  name: site-nwk3
+  namespace: uptime-robot-system
+  annotations:
+    uptimerobot.com/adopt-id: "804987444"
+spec:
+  prune: false
+  syncInterval: 1h
+  contacts:
+    - name: email
+  monitor:
+    name: nwk3 (site power/internet)
+    type: Ping
+    status: 1  # 1 = running, 0 = paused
+    url: fw1.nwk3.rabbito.tech
+    interval: 1m
+    tags: [nwk3, status-page]

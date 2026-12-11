@@ -1,0 +1,30 @@
+---
+# Internal services on status.kutara.io. UptimeRobot cannot reach
+# *.qgr1.rabbito.tech, so each is a Heartbeat monitor: the uptime-heartbeat
+# bridge checks the uptime-heartbeat.kutara.io/check-url annotation from inside
+# the cluster every minute and, on success, pings the monitor's heartbeat URL
+# (status.heartbeatURL, filled in by the operator). No ping within
+# interval + gracePeriod = down. To add a service, copy one of these.
+apiVersion: uptimerobot.com/v1alpha1
+kind: Monitor
+metadata:
+  name: jellyfin
+  namespace: monitoring
+  annotations:
+    uptime-heartbeat.kutara.io/check-url: https://jellyfin.qgr1.rabbito.tech/health
+    # Created by hand on 2026-12-11; adopted to keep its history.
+    uptimerobot.com/adopt-id: "804987477"
+spec:
+  prune: false
+  syncInterval: 1h
+  contacts:
+    - name: email
+  monitor:
+    name: qgr1 Jellyfin
+    type: Heartbeat
+    status: 1  # 1 = running, 0 = paused
+    interval: 1m
+    gracePeriod: 2m
+    heartbeat:
+      interval: 1m
+    tags: [qgr1, status-page]

@@ -1,0 +1,10 @@
+---
+apiVersion: uptimerobot.com/v1alpha1
+kind: Account
+metadata:
+  name: default
+spec:
+  isDefault: true
+  apiKeySecretRef:
+    name: uptime-robot-api-key
+    key: apiKey
