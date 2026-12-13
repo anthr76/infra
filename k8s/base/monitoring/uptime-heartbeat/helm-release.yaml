@@ -44,7 +44,7 @@ spec:
           app:
             image:
               repository: docker.io/alpine/k8s
-              tag: 1.37.2@sha256:7a82aeefea3d554a43a8676b137f2b88bae6c1fe11c13862b191b3a086cc28c0
+              tag: 1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
             env:
               # kubectl writes its discovery cache under $HOME.
               HOME: /tmp
