@@ -32,6 +32,9 @@ spec:
     # Ad-hoc sync: kubectl exec -n media deploy/recyclarr -- recyclarr sync
     # A sync also runs on every pod start (init container), and Reloader restarts the pod when
     # recyclarr.yml changes, so config pushes apply immediately.
+    # Web UI (9.1+): https://recyclarr.qgr1.rabbito.tech (internal gateway only). Sign-in and the
+    # API key are off (RECYCLARR_AUTH_DISABLED), like the arrs' auth for local addresses. Instances
+    # and profiles stay defined in recyclarr.yml; treat the UI as status + "sync now", not an editor.
     controllers:
       recyclarr:
         strategy: Recreate
@@ -48,6 +51,8 @@ spec:
               COMPlus_EnableDiagnostics: "0"
               TZ: America/New_York
               RECYCLARR_API_KEY_FILE: /run/secrets/recyclarr/api-key
+              # Web UI is only reachable via the internal gateway; no sign-in, no API key.
+              RECYCLARR_AUTH_DISABLED: "true"
             envFrom: &envFrom
               - secretRef:
                   name: sonarr
@@ -139,6 +144,18 @@ spec:
             port: 7982
           management:
             port: *management
+
+    route:
+      app:
+        parentRefs:
+          - name: cilium-internal
+            namespace: kube-system
+        hostnames:
+          - recyclarr.qgr1.rabbito.tech
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: 7982
 
     serviceMonitor:
       app:
