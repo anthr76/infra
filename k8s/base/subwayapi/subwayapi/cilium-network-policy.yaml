@@ -1,0 +1,66 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: subwayapi
+  namespace: subwayapi
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: subwayapi
+  ingress:
+    # API through the Cilium gateway only (cilium-internal for now; the same
+    # rule covers cilium-external if the route moves there). No pod-to-pod.
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Kubelet probes (/healthz). Cilium's default allow-localhost already
+    # lets the node through; stated here so it doesn't rely on that.
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Prometheus scrapes /metrics (labels match the kube-prometheus-stack pods).
+    # Logs need no rule: Alloy tails them from the node's /var/log/pods.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+    # Cilium 1.20 KPR: same-node CoreDNS replies can miss conntrack and be
+    # policy-dropped on ingress. Allow CoreDNS replies explicitly.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+  egress:
+    # DNS through Cilium's DNS proxy, so the FQDN rule below can learn the
+    # MTA endpoint's addresses. All names resolve (the search-domain lookups
+    # Go makes first must not be refused); only the IP rule limits traffic.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Only the MTA GTFS-realtime feeds, over HTTPS. Nothing else outbound:
+    # not the cluster, not the LAN, not the rest of the internet.
+    - toFQDNs:
+        - matchName: api-endpoint.mta.info
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

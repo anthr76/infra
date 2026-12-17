@@ -1,0 +1,14 @@
+---
+# Namespace-wide default deny: every pod here is denied ingress and egress
+# unless a policy (subwayapi/cilium-network-policy.yaml) allows it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny
+  namespace: subwayapi
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}

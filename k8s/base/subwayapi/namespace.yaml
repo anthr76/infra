@@ -1,0 +1,12 @@
+---
+# Own namespace: the API is meant to face the internet eventually, so it is
+# isolated from the home apps. Pod Security "restricted" is enforced.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: subwayapi
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
