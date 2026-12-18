@@ -38,7 +38,7 @@ spec:
           app:
             image:
               repository: ghcr.io/akpw/mktxp
-              tag: 2.1.1@sha256:d041c929d704a47ebf58990950516a5fb5984733bbcfb38010315d02edfa7100
+              tag: 2.2.0@sha256:b849bb3cd25dd29bc7a07f8fe03169af6ec33d8172d5741f07e9478a0fc5102e
             # mktxp rewrites its config dir with defaults on start, so the
             # ConfigMap is copied into a writable emptyDir first.
             command: ["/bin/sh", "-c"]
