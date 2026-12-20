@@ -37,7 +37,7 @@ spec:
           app:
             image:
               repository: ghcr.io/anthr76/subwayapi
-              tag: 0.1.1@sha256:f54f4e7c170dae514035980fdb1a930165b7ff50ee2ad46ac4316ccbde79505b
+              tag: 0.2.0
             env:
               SUBWAY_LISTEN: ":8080"
               SUBWAY_METRICS_LISTEN: ":9090"
