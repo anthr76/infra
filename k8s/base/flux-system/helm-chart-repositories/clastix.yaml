@@ -9,6 +9,6 @@ spec:
   timeout: 3m
   url: https://github.com/clastix/kamaji
   ref:
-    tag: 26.12.3-edge
+    tag: 26.12.4-edge
   sparseCheckout:
     - charts
