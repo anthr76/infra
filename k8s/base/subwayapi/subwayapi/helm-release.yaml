@@ -21,7 +21,13 @@ spec:
     controllers:
       subwayapi:
         type: deployment
-        replicas: 1
+        replicas: 2
+        strategy: RollingUpdate
+        rollingUpdate:
+          maxUnavailable: 0
+          maxSurge: 1
+        podDisruptionBudget:
+          maxUnavailable: 1
         pod:
           automountServiceAccountToken: false
           enableServiceLinks: false
