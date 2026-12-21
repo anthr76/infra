@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: docker.io/nousresearch/hermes-agent
-              tag: v1.0.7-desktop@sha256:469f3f9bdd6f7c38d315b791571778252f1da2209691952358f9577d4dce9604
+              tag: v1.0.8-desktop@sha256:5b209dabce016bec5c3d251b758121cea6e7f91bad7cd6c69b725b51e614a784
             args:
               - gateway
               - run
