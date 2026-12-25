@@ -19,10 +19,10 @@ spec:
             severity: critical
         - alert: FluxReconciliationFailure
           annotations:
+            summary: "{{ $labels.customresource_kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} is failing to reconcile"
             description:
-              "{{ $labels.customresource_kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} reconciliation has been failing
-              for more than ten minutes."
-            summary: Flux reconciliation failure.
+              "{{ $labels.customresource_kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has not been Ready for more than
+              fifteen minutes."
           expr: |
             max by (exported_namespace, name, customresource_kind) (gotk_resource_info{ready="False", suspended!="true"}) == 1
           for: 15m
