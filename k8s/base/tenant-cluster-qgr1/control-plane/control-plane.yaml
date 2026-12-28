@@ -54,12 +54,24 @@ spec:
           - --feature-gates=MutatingAdmissionPolicy=true
         controllerManager: []
         scheduler: []
+      # ~90% of each memory limit in resources below, so the Go GC works to
+      # stay under the limit and the rest covers non-heap memory. Static
+      # values: update them together with the limits.
+      extraEnvVars:
+        apiServer:
+          - name: GOMEMLIMIT
+            value: 2764MiB
+        controllerManager:
+          - name: GOMEMLIMIT
+            value: 460MiB
+        scheduler:
+          - name: GOMEMLIMIT
+            value: 230MiB
       # Memory sized from observed usage on civo-mgmt-0 (Nov 2026):
       # kube-apiserver 1.7Gi fresh, ~3.0Gi daily peak; controller-manager
-      # ~260Mi as leader; scheduler ~65Mi. GOMEMLIMIT is injected at 90% of
-      # each limit (kamaji-system/gomemlimit-policy.yaml). The apiserver
-      # request is below its limit on purpose: 3x3Gi requested would commit
-      # ~96% of the node pool's allocatable memory.
+      # ~260Mi as leader; scheduler ~65Mi. GOMEMLIMIT is set to ~90% of
+      # each limit in extraEnvVars above. The apiserver request is below its
+      # limit on purpose: 3x3Gi requested would commit ~96% of the node pool's allocatable memory.
       resources:
         apiServer:
           requests:
@@ -120,13 +132,15 @@ spec:
     konnectivity:
       server:
         port: 8132
+        # extraEnvVars doesn't cover konnectivity-server, so it runs without
+        # GOMEMLIMIT; the memory limit leaves headroom for that.
         resources:
           requests:
             cpu: 25m
             memory: 32Mi
           limits:
             cpu: 100m
-            memory: 64Mi
+            memory: 128Mi
       agent:
         #version: "v0.36.0"
         mode: DaemonSet
