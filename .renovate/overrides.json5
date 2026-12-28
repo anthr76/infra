@@ -16,7 +16,10 @@
     {
       description: "Hold qBittorrent releases until private trackers whitelist the new client",
       matchDatasources: ["docker"],
-      matchPackageNames: ["ghcr.io/home-operations/qbittorrent"],
+      matchPackageNames: [
+        "ghcr.io/home-operations/qbittorrent",
+        "ghcr.io/home-operations/qbittorrent-libtorrentv1",
+      ],
       matchUpdateTypes: ["major", "minor", "patch"],
       minimumReleaseAge: "14 days",
     },
