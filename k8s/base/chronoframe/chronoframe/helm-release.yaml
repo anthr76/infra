@@ -27,7 +27,7 @@ spec:
           app:
             image:
               repository: ghcr.io/hoshinosuzumi/chronoframe
-              tag: 1.3.3@sha256:08425c4924af5bc343cb32bfd89cfa87e69fce03ea84cb182519c7b22a70a731
+              tag: 1.4.0@sha256:250fbb1646c7601a4994098e9763f4edc7229070c1ae8d81b3caf3be37492108
             env:
               TZ: America/New_York
               NITRO_PORT: "3000"
