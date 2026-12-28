@@ -13,6 +13,9 @@ spec:
   chart:
     spec:
       chart: charts/kamaji
+      # The chart version is always 0.0.0+latest, so the default ChartVersion
+      # strategy never repackages it and upgrades keep stale CRDs and RBAC.
+      reconcileStrategy: Revision
       sourceRef:
         kind: GitRepository
         name: clastix
