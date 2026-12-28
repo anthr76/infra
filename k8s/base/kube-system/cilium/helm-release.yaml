@@ -73,6 +73,32 @@ spec:
       xffNumTrustedHops: 1
     hubble:
       enabled: true
+      relay:
+        enabled: true
+        rollOutPods: true
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+      ui:
+        enabled: true
+        rollOutPods: true
+        backend:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+        frontend:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
     ipam:
       mode: kubernetes
     ipv4NativeRoutingCIDR: 10.36.0.0/16
