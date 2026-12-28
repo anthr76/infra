@@ -1,0 +1,231 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: radicle
+  namespace: radicle
+  labels:
+    component.kutara.io/part-of: standard-helm-release
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  values:
+    controllers:
+      radicle:
+        type: deployment
+        replicas: 1
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 11011
+            runAsGroup: 11011
+            fsGroup: 11011
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        initContainers:
+          setup:
+            image: &nodeImage
+              repository: quay.io/radicle_garden/radicle-node
+              # No plain 1.11.0 tag is published. This is the project's own build,
+              # six commits after 1.11.0. Do not go below 1.11.0: it has security fixes.
+              tag: 1.11.0-6-g9307d1cd@sha256:b764e296adc504971d08c3148645a81d736879f1fe94bef0dab2ee400b3d2e72
+            command: ["/bin/sh", "-euc"]
+            args:
+              - |
+                # The identity is created once and lives on the volume. "rad auth"
+                # writes a default config.json, so ours is copied in afterwards.
+                if [ ! -f "$RAD_HOME/keys/radicle" ]; then
+                  rm -f "$RAD_HOME/config.json"
+                  printf '' | rad auth --stdin --alias seed
+                fi
+                cp /config/config.json "$RAD_HOME/config.json"
+                # Seed every repository pinned in config.json, including all
+                # contributors' branches and patches.
+                for rid in $(jq -r '.web.pinned.repositories[]' /config/config.json); do
+                  rad seed "$rid" --scope all --no-fetch
+                done
+            env: &env
+              RAD_HOME: /radicle
+              RAD_PASSPHRASE: ""
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+        containers:
+          # No probes: the control socket can stay busy for a long time while
+          # fetching, so a probe would restart a healthy node. If the process
+          # exits, the container restarts anyway.
+          node:
+            image: *nodeImage
+            args:
+              # Start even if a killed container left its control socket behind.
+              - --force
+            env: *env
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 50m
+                memory: 256Mi
+              limits:
+                memory: 2Gi
+          httpd:
+            image:
+              repository: quay.io/radicle_garden/radicle-httpd
+              tag: 0.31.0-85-g4981a297@sha256:5ce1fad70657c38dd4f2d830c85c9181aba1f8b8ceb7fcc903ce749de44bd6fb
+            args:
+              - --listen
+              - 0.0.0.0:8080
+            env: *env
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec: &probe
+                  httpGet:
+                    path: /
+                    port: 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  <<: *probe
+                  periodSeconds: 5
+                  failureThreshold: 30
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+    configMaps:
+      config:
+        data:
+          # To seed another repository, add its ID to web.pinned.repositories. Removing
+          # one there does not stop seeding it; run "rad unseed <ID>" in the node too.
+          # The node is reachable from the home networks and the tailnet only (see the
+          # node service). "externalAddresses" stays empty so it never announces an address.
+          # Fetches time out after 30 seconds by default, too short for a repository
+          # with this many contributors.
+          config.json: |
+            {
+              "preferredSeeds": [
+                "z6MkrLMMsiPWUcNPHcRajuMi9mDfYckSoJyPwwnknocNYPm7@iris.radicle.network:8776",
+                "z6Mkmqogy2qEM2ummccUthFEaaHvyYmYBYh3dbe9W4ebScxo@rosa.radicle.network:8776",
+                "z6MkjDYUKMUeY58Vtr8dGJrHRvnTfjKWVGCBYJDVTHXsXzm5@seed.radicle.at:8776"
+              ],
+              "web": {
+                "pinned": {
+                  "repositories": [
+                    "rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b",
+                    "rad:zvBj4kByGeQSrSy2c4H7fyK42cS8"
+                  ]
+                }
+              },
+              "node": {
+                "alias": "seed",
+                "listen": ["0.0.0.0:8776"],
+                "externalAddresses": [],
+                "connect": [
+                  "z6MkrLMMsiPWUcNPHcRajuMi9mDfYckSoJyPwwnknocNYPm7@iris.radicle.network:8776",
+                  "z6Mkmqogy2qEM2ummccUthFEaaHvyYmYBYh3dbe9W4ebScxo@rosa.radicle.network:8776",
+                  "z6MkjDYUKMUeY58Vtr8dGJrHRvnTfjKWVGCBYJDVTHXsXzm5@seed.radicle.at:8776"
+                ],
+                "relay": "never",
+                "seedingPolicy": {"default": "block"},
+                "limits": {"fetchTimeout": 600, "fetchPackReceive": "2.0 GiB"}
+              }
+            }
+    service:
+      app:
+        controller: radicle
+        ports:
+          http:
+            port: 8080
+      node:
+        controller: radicle
+        type: LoadBalancer
+        # Keeps client addresses, which the network policy filters on.
+        externalTrafficPolicy: Local
+        annotations:
+          lbipam.cilium.io/ips: 10.45.0.16
+          external-dns.kubernetes.io/hostname: radicle-node.qgr1.rabbito.tech
+        ports:
+          radicle:
+            port: 8776
+            protocol: TCP
+    route:
+      app:
+        hostnames:
+          - radicle.kutara.io
+        parentRefs:
+          - name: cilium-external
+            namespace: kube-system
+        rules:
+          # radicle-httpd has no web pages. Radicle's hosted Explorer runs in the
+          # browser and reads from this hostname.
+          - matches:
+              - path:
+                  type: Exact
+                  value: /
+            filters:
+              - type: RequestRedirect
+                requestRedirect:
+                  # No scheme or port: with "https" set, Cilium only redirects HTTP requests.
+                  hostname: radicle.network
+                  path:
+                    type: ReplaceFullPath
+                    replaceFullPath: /nodes/radicle.kutara.io
+                  statusCode: 302
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+            backendRefs:
+              - identifier: app
+                port: 8080
+    persistence:
+      data:
+        existingClaim: radicle-data-v1
+        globalMounts:
+          - path: /radicle
+      config:
+        type: configMap
+        identifier: config
+        advancedMounts:
+          radicle:
+            setup:
+              - path: /config
+                readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

@@ -1,0 +1,8 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: radicle
+  labels:
+    # Provides the volsync-kopia repository secret for backups.
+    volsync.kutara.io/enabled: "true"

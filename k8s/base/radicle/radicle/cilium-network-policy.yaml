@@ -1,0 +1,59 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: radicle
+  namespace: radicle
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: radicle
+  ingress:
+    # radicle-httpd through the Cilium gateway only (cilium-external).
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Radicle peers on the home networks and the tailnet.
+    - fromCIDRSet:
+        - cidr: 10.0.0.0/8
+        - cidr: 192.168.0.0/16
+        - cidr: 100.64.0.0/10
+      toPorts:
+        - ports:
+            - port: "8776"
+              protocol: TCP
+    # Kubelet probes.
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Cilium 1.20 KPR: same-node CoreDNS replies can miss conntrack and be
+    # policy-dropped on ingress. Allow CoreDNS replies explicitly.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    # Radicle peers listen on arbitrary ports, so every public address is
+    # allowed. The cluster, the LAN and the tailnet are not.
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.168.0.0/16

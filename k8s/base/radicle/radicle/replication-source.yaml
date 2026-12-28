@@ -1,0 +1,29 @@
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: radicle-kopia
+  namespace: radicle
+spec:
+  # Holds the node's private key (its identity) as well as the seeded repositories.
+  sourcePVC: radicle-data-v1
+  trigger:
+    schedule: "0 4 * * *"
+  kopia:
+    copyMethod: Snapshot
+    repository: volsync-kopia
+    parallelism: 2
+    moverSecurityContext:
+      runAsUser: 11011
+      runAsGroup: 11011
+      fsGroup: 11011
+    accessModes:
+      - ReadWriteOnce
+    cacheAccessModes:
+      - ReadWriteOnce
+    cacheCapacity: 5Gi
+    cacheStorageClassName: fast-ceph-block
+    compression: zstd-fastest
+    retain:
+      daily: 7
+      weekly: 4
