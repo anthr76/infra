@@ -50,12 +50,21 @@ spec:
           daemon:
             keyRotationPolicy: KeyGeneration
             keyGeneration: 2
-          # Kernel mounts need Linux 7.0+ for AES256K; nodes run 6.18.
+          # Kernel mounts need Linux 7.0+ for AES256K. Existing mounts keep using the
+          # prior key until their pods are remounted, so do not bump keyGeneration or
+          # lower keepPriorKeyCountMax before every node has been rebooted or drained.
           csi:
-            keyType: aes
+            keyRotationPolicy: KeyGeneration
+            keyGeneration: 2
+            keepPriorKeyCountMax: 1
+            keyType: aes256k
+          rbdMirrorPeer:
+            keyRotationPolicy: KeyGeneration
+            keyGeneration: 2
+            keyType: aes256k
       healthCheck:
-        # Warnings that cannot clear while CSI keys stay on AES. Switch to
-        # `unmute` once every key is AES256K.
+        # Warnings that cannot clear while any key is AES. Rook cannot rotate the
+        # per-export NFS key. Switch to `unmute` once every key is AES256K.
         muteHealthWarning:
           AUTH_INSECURE_ROTATING_SERVICE_KEY_TYPE:
             policy: mute
