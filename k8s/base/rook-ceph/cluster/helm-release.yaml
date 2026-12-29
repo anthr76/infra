@@ -81,6 +81,7 @@ spec:
         enabled: true
         urlPrefix: /
         ssl: false
+        prometheusEndpoint: http://thanos-query.monitoring.svc.cluster.local:9090
     cephBlockPoolsVolumeSnapshotClass:
       enabled: true
       name: ceph-block
