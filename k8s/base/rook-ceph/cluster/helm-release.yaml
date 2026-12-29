@@ -45,6 +45,10 @@ spec:
             memory: "2600Mi"
       security:
         cephx:
+          # Reject and never create AES keys. Every key must be AES256K first (check
+          # `ceph auth dump-keys`), or Ceph and Rook can lock themselves out.
+          allowedCiphers:
+            - aes256k
           # CVE-2025-30156: rotate core daemon keys (mon, mgr, osd, mds, rgw,
           # nfs) to the AES256K key type. Bump keyGeneration to rotate again.
           daemon:
@@ -63,17 +67,16 @@ spec:
             keyGeneration: 2
             keyType: aes256k
       healthCheck:
-        # Warnings that cannot clear while any key is AES. Rook cannot rotate the
-        # per-export NFS key. Switch to `unmute` once every key is AES256K.
+        # Every key is AES256K, so any of these warnings means an AES key came back.
         muteHealthWarning:
           AUTH_INSECURE_ROTATING_SERVICE_KEY_TYPE:
-            policy: mute
+            policy: unmute
           AUTH_INSECURE_CLIENT_KEY_TYPE:
-            policy: mute
+            policy: unmute
           AUTH_INSECURE_KEYS_ALLOWED:
-            policy: mute
+            policy: unmute
           AUTH_INSECURE_KEYS_CREATABLE:
-            policy: mute
+            policy: unmute
       dashboard:
         enabled: true
         urlPrefix: /
