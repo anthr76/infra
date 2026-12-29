@@ -164,9 +164,10 @@ kubeconfig-refresh civo_cluster="kutara" civo_region="nyc1" tcp_ns="tenant-clust
 #   just nodes-switch worker-2 action=build    build only, nothing activated
 # Runs on every host in parallel; Ctrl+C stops all of them (remote nh gets SIGHUP via the pty).
 # sudo needs no password: snowflake enables pam sshAgentAuth and ~/.ssh/config forwards the agent.
-# Switching all workers at once is safe: a switch restarts kubelet without draining (scuttle stop gate).
+# Switching all workers at once is safe: pods keep running while kubelet restarts.
 # reboot=true schedules reboots at +10, +30, +50... min on hosts whose kernel changed;
-# they drain one node at a time via the scuttle drain lock. Hosts: worker-N and fw1-qgr1.
+# kubelet stops the pods first (up to 3 min). Nothing checks that Ceph has recovered before the
+# next node goes down, so watch it. Hosts: worker-N and fw1-qgr1.
 # Switch qgr1 NixOS hosts to the latest snowflake (see usage above)
 nodes-switch *args:
     #!/usr/bin/env bash
