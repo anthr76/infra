@@ -123,6 +123,18 @@ spec:
           enabled: true
       replicas: 2
       rollOutPods: true
+      # Chart defaults minus node.kubernetes.io/not-ready. A node that is
+      # shutting down is NotReady and rejects new pods, so the scheduler kept
+      # sending operators back to it: 347 failed pods in one worker reboot.
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+        - key: node-role.kubernetes.io/master
+          operator: Exists
+        - key: node-role.kubernetes.io/etcd
+          operator: Exists
+        - key: node.cloudprovider.kubernetes.io/uninitialized
+          operator: Exists
     pmtuDiscovery:
       enabled: true
     prometheus:
