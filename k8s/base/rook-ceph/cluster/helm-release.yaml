@@ -50,13 +50,13 @@ spec:
           daemon:
             keyRotationPolicy: KeyGeneration
             keyGeneration: 2
-          # Kernel mounts need Linux 7.0+ for AES256K. Existing mounts keep using the
-          # prior key until their pods are remounted, so do not bump keyGeneration or
-          # lower keepPriorKeyCountMax before every node has been rebooted or drained.
+          # Kernel mounts need Linux 7.0+ for AES256K. Before rotating again, set
+          # keepPriorKeyCountMax to 1: existing mounts use the prior key until every
+          # node has been rebooted or drained.
           csi:
             keyRotationPolicy: KeyGeneration
             keyGeneration: 2
-            keepPriorKeyCountMax: 1
+            keepPriorKeyCountMax: 0
             keyType: aes256k
           rbdMirrorPeer:
             keyRotationPolicy: KeyGeneration
